@@ -11,7 +11,8 @@
     "db:seed": "node --env-file=.env prisma/seed.js",
     "db:studio": "prisma studio",
     "db:fresh": "prisma migrate reset --force",
-    "db:bootstrap": "node --env-file=.env prisma/bootstrap.js"
+    "db:bootstrap": "node --env-file=.env prisma/bootstrap.js",
+    "db:clear-people": "node --env-file=.env prisma/clear-people.js"
   },
   "dependencies": {
     "@prisma/client": "5.22.0",
