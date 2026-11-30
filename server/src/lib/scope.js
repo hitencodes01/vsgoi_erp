@@ -27,7 +27,7 @@ export async function scopeOf(user, { allSessions = false } = {}) {
   } else if (user.role === 'STUDENT') {
     student = await prisma.student.findUnique({ where: { userId: user.id }, include: { course: true, department: true } });
     where = student
-      ? { ...sessionWhere, section: student.section, subject: { courseId: student.courseId, departmentId: student.departmentId, semester: student.semester } }
+      ? { ...sessionWhere, section: student.section, subject: { courseId: student.courseId, semester: student.semester, OR: [{ departmentId: student.departmentId }, { departmentId: null }] } }
       : { id: -1 };
   }
   const assignments = await prisma.assignment.findMany({ where, include: assignmentInclude });

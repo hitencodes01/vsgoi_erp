@@ -89,10 +89,12 @@ router.post('/departments', guard(async (req, res) => {
   if (!b) return;
   const course = await prisma.course.findUnique({ where: { id: b.courseId } });
   if (!course) return fail(res, 'Choose a valid course.');
-  const [hasStudents, hasSubjects] = await Promise.all([
+  // Only a course's first department needs this check: later ones may sit beside common first-year subjects.
+  const first = (await prisma.department.count({ where: { courseId: course.id } })) === 0;
+  const [hasStudents, hasSubjects] = first ? await Promise.all([
     prisma.student.count({ where: { courseId: course.id, departmentId: null } }),
     prisma.subject.count({ where: { courseId: course.id, departmentId: null } }),
-  ]);
+  ]) : [0, 0];
   if (hasStudents || hasSubjects) return fail(res, `${course.code} already has students or subjects without a department. Move them first, then add departments.`, 409);
   res.status(201).json({ id: (await prisma.department.create({ data: { ...b, semesters: b.semesters ?? null } })).id });
 }));
@@ -138,14 +140,14 @@ const subjectSchema = z.object({
 });
 
 router.get('/subjects', guard(async (_req, res) => {
-  const list = await prisma.subject.findMany({ include: { course: true, department: true }, orderBy: [{ courseId: 'asc' }, { departmentId: 'asc' }, { semester: 'asc' }, { code: 'asc' }] });
-  res.json({ rows: list.map((s) => ({ id: s.id, code: s.code, name: s.name, course: s.course.code, department: s.department?.code ?? '', semester: s.semester, credits: s.credits })) });
+  const list = await prisma.subject.findMany({ include: { course: { include: { _count: { select: { departments: true } } } }, department: true }, orderBy: [{ courseId: 'asc' }, { departmentId: 'asc' }, { semester: 'asc' }, { code: 'asc' }] });
+  res.json({ rows: list.map((s) => ({ id: s.id, code: s.code, name: s.name, course: s.course.code, department: s.department?.code ?? (s.course._count.departments ? 'All (common)' : ''), semester: s.semester, credits: s.credits })) });
 }));
 
 router.post('/subjects', guard(async (req, res) => {
   const b = first(subjectSchema.safeParse(req.body), res);
   if (!b) return;
-  const cls = await resolveClass(b);
+  const cls = await resolveClass(b, { common: true });
   if (cls.error) return fail(res, cls.error);
   const s = await prisma.subject.create({ data: { code: b.code, name: b.name, credits: b.credits, courseId: b.courseId, departmentId: cls.department?.id ?? null, semester: b.semester } });
   res.status(201).json({ id: s.id });
@@ -164,7 +166,7 @@ router.put('/subjects/:id', guard(async (req, res) => {
   if (!b) return;
   const s = id && (await prisma.subject.findUnique({ where: { id }, include: { _count: { select: { assignments: true } } } }));
   if (!s) return fail(res, 'Subject not found.', 404);
-  const cls = await resolveClass(b);
+  const cls = await resolveClass(b, { common: true });
   if (cls.error) return fail(res, cls.error);
   const departmentId = cls.department?.id ?? null;
   const moved = s.courseId !== b.courseId || s.departmentId !== departmentId || s.semester !== b.semester;
@@ -236,7 +238,11 @@ router.get('/assignments', guard(async (req, res) => {
   const session = await currentSession();
   if (!session) return fail(res, 'Create an academic session first.');
   const deptId = cls.department?.id ?? null;
-  const subjects = await prisma.subject.findMany({ where: { courseId: c.courseId, departmentId: deptId, semester: c.semester }, orderBy: { code: 'asc' } });
+  // A department's class studies its own subjects plus the common ones (no department) of that semester.
+  const subjects = await prisma.subject.findMany({
+    where: { courseId: c.courseId, semester: c.semester, ...(deptId ? { OR: [{ departmentId: deptId }, { departmentId: null }] } : { departmentId: null }) },
+    orderBy: [{ departmentId: 'asc' }, { code: 'asc' }],
+  });
   const [assignments, counts] = await Promise.all([
     prisma.assignment.findMany({ where: { sessionId: session.id, subjectId: { in: subjects.map((s) => s.id) } } }),
     prisma.student.groupBy({ by: ['section'], where: studentWhere({ courseId: c.courseId, departmentId: deptId, semester: c.semester }, null), _count: { _all: true } }),
@@ -246,7 +252,7 @@ router.get('/assignments', guard(async (req, res) => {
     sections: SECTIONS,
     counts: Object.fromEntries(SECTIONS.map((s) => [s, counts.find((x) => x.section === s)?._count._all ?? 0])),
     subjects: subjects.map((s) => ({
-      id: s.id, code: s.code, name: s.name,
+      id: s.id, code: s.code, name: s.name, common: Boolean(deptId) && s.departmentId === null,
       assigned: Object.fromEntries(SECTIONS.map((sec) => [sec, assignments.find((a) => a.subjectId === s.id && a.section === sec)?.teacherId ?? ''])),
     })),
   });

@@ -72,7 +72,8 @@ async function findConflict({ assignment, date, startTime, endTime, room, ignore
     const a = l.assignment;
     const slot = `${a.subject.code} (${l.startTime}–${l.endTime}) on ${iso(date)}`;
     if (a.teacherId === assignment.teacherId) return `The faculty member is already teaching ${slot}.`;
-    const sameClass = a.section === assignment.section && a.subject.courseId === mine.courseId && a.subject.departmentId === mine.departmentId && a.subject.semester === mine.semester;
+    const sameClass = a.section === assignment.section && a.subject.courseId === mine.courseId && a.subject.semester === mine.semester
+      && (a.subject.departmentId === mine.departmentId || a.subject.departmentId === null || mine.departmentId === null); // a common subject is attended by every department
     if (sameClass) return `That class already has ${slot}.`;
     if (room && l.room && l.room.toLowerCase() === room.toLowerCase()) return `${room} is already booked for ${slot}.`;
   }

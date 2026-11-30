@@ -62,7 +62,7 @@ export default function EntityForm({ noun, base, listPath, backLabel, fields, bl
               <div className="form-grid">
                 {fields.filter((f) => !f.show || f.show(form, m)).map((f) => {
                   if (f.type === 'class') {
-                    return <ClassPicker key="class" meta={m} value={form} onChange={(v) => setForm({ ...form, ...v })} />;
+                    return <ClassPicker key="class" meta={m} value={form} common={f.common} onChange={(v) => setForm({ ...form, ...v })} />;
                   }
                   const fid = `f-${f.key}`;
                   const disabled = editing && f.disabledWhenEditing;

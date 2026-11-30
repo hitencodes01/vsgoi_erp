@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { prisma } from '../lib/prisma.js';
 import { requireAuth } from '../middleware/auth.js';
-import { SECTIONS } from '../lib/classes.js';
+import { COMMON_SEMESTERS, SECTIONS } from '../lib/classes.js';
 import { currentSession, getSettings } from '../lib/settings.js';
 
 const router = Router();
@@ -17,6 +17,7 @@ router.get('/', async (req, res) => {
   const out = {
     session: session ? { id: session.id, name: session.name } : null,
     sections: SECTIONS,
+    commonSemesters: COMMON_SEMESTERS,
     settings,
     courses: courses.map((c) => ({
       id: c.id, code: c.code, name: c.name, semesters: c.semesters,

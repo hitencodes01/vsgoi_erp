@@ -78,7 +78,7 @@ export default function Assignments() {
       {ready && (
         <Status loading={grid.loading} error={grid.error}>
           {grid.data && (
-            <Card title="Subjects and faculty" note="Leave a cell empty if that section has no lectures for the subject.">
+            <Card title="Subjects and faculty" note={`Leave a cell empty if that section has no lectures for the subject.${grid.data.subjects.some((x) => x.common) ? ' Common subjects are shared by every department, so the faculty you choose applies to all of them.' : ''}`}>
               {grid.data.subjects.length === 0 ? (
                 <p className="state">This class has no subjects yet. Add them under Subjects.</p>
               ) : (
@@ -91,7 +91,7 @@ export default function Assignments() {
                       <tbody>
                         {grid.data.subjects.map((sub) => (
                           <tr key={sub.id}>
-                            <td><strong>{sub.code}</strong> {sub.name}</td>
+                            <td><strong>{sub.code}</strong> {sub.name}{sub.common && <> <span className="badge">Common</span></>}</td>
                             {grid.data.sections.map((sec) => (
                               <td key={sec}>
                                 <select aria-label={`${sub.code} section ${sec}`} value={cells[`${sub.id}-${sec}`] ?? ''} onChange={(e) => setCells({ ...cells, [`${sub.id}-${sec}`]: e.target.value })}>

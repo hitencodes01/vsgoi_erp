@@ -9,14 +9,20 @@ export const classLabel = ({ course, department, semester, section }) =>
 
 export const maxSemester = (course, department) => department?.semesters ?? course.semesters;
 
+// In the first year every department studies the same subjects, so a subject there may be "common" (no department).
+// From the second year each department has its own subjects.
+export const COMMON_SEMESTERS = 2;
+
 // The one rule that separates courses: if a course has departments, a department is required; otherwise none is allowed.
-export async function resolveClass({ courseId, departmentId, semester }) {
+// Subjects pass { common: true }: they may leave the department empty during the first year.
+export async function resolveClass({ courseId, departmentId, semester }, { common = false } = {}) {
   const course = courseId ? await prisma.course.findUnique({ where: { id: courseId }, include: { departments: true } }) : null;
   if (!course) return { error: 'Choose a valid course.' };
   let department = null;
   if (course.departments.length) {
     department = course.departments.find((d) => d.id === departmentId) ?? null;
-    if (!department) return { error: `Choose a department for ${course.code}.` };
+    if (!department && !(common && !departmentId)) return { error: `Choose a department for ${course.code}.` };
+    if (!department && semester > COMMON_SEMESTERS) return { error: `Only the first ${COMMON_SEMESTERS} semesters can be common to all departments. Choose a department for Semester ${semester}.` };
   } else if (departmentId) {
     return { error: `${course.code} has no departments.` };
   }
@@ -27,10 +33,10 @@ export async function resolveClass({ courseId, departmentId, semester }) {
   return { course, department, max };
 }
 
-// Students who attend a subject's lectures for one section.
+// Students who attend a subject's lectures for one section. A subject with no department is common: every department's students attend.
 export const studentWhere = (subject, section) => ({
   courseId: subject.courseId,
-  departmentId: subject.departmentId ?? null,
+  ...(subject.departmentId ? { departmentId: subject.departmentId } : {}),
   semester: subject.semester,
   status: 'ACTIVE',
   ...(section ? { section } : {}),

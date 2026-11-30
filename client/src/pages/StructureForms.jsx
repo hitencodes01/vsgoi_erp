@@ -38,7 +38,7 @@ export const SubjectForm = () => (
       { key: 'code', label: 'Subject code', upper: true },
       { key: 'name', label: 'Subject name' },
       { key: 'credits', label: 'Credits', type: 'number', min: 1, max: 10 },
-      { key: 'class', type: 'class' },
+      { key: 'class', type: 'class', common: true },
     ]}
     fromItem={(i) => ({ ...i, credits: String(i.credits) })}
     toBody={(f) => ({ code: f.code, name: f.name, credits: Number(f.credits), ...classBody(f) })}
