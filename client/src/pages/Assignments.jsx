@@ -47,7 +47,9 @@ export default function Assignments() {
   const [cls, setCls] = useState({ courseId: '', departmentId: '', semester: '' });
   const [cells, setCells] = useState({});
   const s = useSaver();
-  const ready = meta.data && classReady(meta.data, cls);
+  const ready = meta.data && classReady(meta.data, cls, { common: true });
+  // Coordinators belong to one department's class, so they are not shown for the common first-year view.
+  const showCoordinators = ready && (cls.departmentId || !meta.data.courses.find((c) => c.id === Number(cls.courseId))?.departments.length);
   const qs = new URLSearchParams({ courseId: cls.courseId, semester: cls.semester, ...(cls.departmentId ? { departmentId: cls.departmentId } : {}) }).toString();
   const grid = useFetch(ready ? `/structure/assignments?${qs}` : null);
 
@@ -71,10 +73,10 @@ export default function Assignments() {
       <h1>Faculty assignment</h1>
       <Card title="Choose the class" note={meta.data?.session ? `Session ${meta.data.session.name}` : 'Create an academic session first'}>
         <Status loading={meta.loading} error={meta.error}>
-          {meta.data && <div className="form-grid"><ClassPicker meta={meta.data} value={cls} onChange={setCls} /></div>}
+          {meta.data && <div className="form-grid"><ClassPicker meta={meta.data} value={cls} onChange={setCls} common /></div>}
         </Status>
       </Card>
-      {ready && <Coordinators cls={cls} qs={qs} teachers={teachers} />}
+      {showCoordinators && <Coordinators cls={cls} qs={qs} teachers={teachers} />}
       {ready && (
         <Status loading={grid.loading} error={grid.error}>
           {grid.data && (

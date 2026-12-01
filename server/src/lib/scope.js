@@ -4,7 +4,7 @@ import { iso } from './dates.js';
 import { currentSession } from './settings.js';
 import { refreshLectures } from './timetable.js';
 
-const subjectInclude = { include: { course: true, department: true } };
+const subjectInclude = { include: { course: { include: { _count: { select: { departments: true } } } }, department: true } };
 export const assignmentInclude = {
   subject: subjectInclude,
   teacher: { include: { user: { select: { name: true } } } },

@@ -7,9 +7,10 @@ export const classBody = (v) => ({
   semester: v.semester ? Number(v.semester) : undefined,
 });
 
-export const classReady = (meta, v) => {
+// common: the department may stay empty in the first year (common subjects, taught to all departments together).
+export const classReady = (meta, v, { common = false } = {}) => {
   const c = meta.courses.find((x) => x.id === Number(v.courseId));
-  return Boolean(c && v.semester && (!c.departments.length || v.departmentId));
+  return Boolean(c && v.semester && (!c.departments.length || v.departmentId || (common && Number(v.semester) <= meta.commonSemesters)));
 };
 
 // common: for subjects. The department may stay empty ("all departments") in the first year, when every department shares subjects.

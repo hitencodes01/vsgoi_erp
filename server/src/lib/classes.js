@@ -4,8 +4,9 @@ export const SECTIONS = ['A', 'B', 'C'];
 export const yearOf = (semester) => Math.ceil(semester / 2);
 
 // A "class" = course + optional department + semester (+ section for a student group).
+// A subject with no department in a course that has departments is common to all of them.
 export const classLabel = ({ course, department, semester, section }) =>
-  `${course.code}${department ? ` ${department.code}` : ''} · Sem ${semester}${section ? ` · Sec ${section}` : ''}`;
+  `${course.code}${department ? ` ${department.code}` : course._count?.departments ? ' (all depts)' : ''} · Sem ${semester}${section ? ` · Sec ${section}` : ''}`;
 
 export const maxSemester = (course, department) => department?.semesters ?? course.semesters;
 

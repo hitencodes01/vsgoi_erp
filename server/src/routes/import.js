@@ -6,7 +6,7 @@ import { prisma } from '../lib/prisma.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { DOMAIN, lastTwoDigits, studentLocal, uniqueEmail } from '../lib/emails.js';
 import { SECTIONS, classLabel } from '../lib/classes.js';
-import { tempPassword } from '../lib/password.js';
+import { DEFAULT_STUDENT_PASSWORD } from '../lib/password.js';
 import { fail, guard } from '../lib/http.js';
 
 // Bulk student upload from the ready-made Excel (Course, Department, Year, Semester, Section, Name, ...).
@@ -218,13 +218,14 @@ router.post('/students/commit', rawBody, guard(async (req, res) => {
   const created = [];
   const skipped = rows.filter((r) => !r.ok).map((r) => ({ row: r.row, name: r.raw.name, enrollmentNo: r.raw.enrollmentNo, errors: r.errors }));
 
+  const temp = DEFAULT_STUDENT_PASSWORD;
+  const studentHash = await bcrypt.hash(temp, 8); // the same password for everyone, so hash it once
   for (const r of rows.filter((x) => x.ok)) {
     const email = await uniqueEmail(prisma, r.local);
-    const temp = tempPassword();
     try {
       await prisma.user.create({
         data: {
-          email, name: r.raw.name, role: 'STUDENT', passwordHash: await bcrypt.hash(temp, 8), mustChangePassword: true,
+          email, name: r.raw.name, role: 'STUDENT', passwordHash: studentHash, mustChangePassword: false,
           phone: r.raw.contact || null, address: r.raw.address || null, city: r.raw.city || null,
           student: {
             create: {

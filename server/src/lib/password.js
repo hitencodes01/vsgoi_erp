@@ -8,6 +8,9 @@ export const passwordSchema = z
   .regex(/[A-Za-z]/, 'Password needs at least one letter and one number.')
   .regex(/\d/, 'Password needs at least one letter and one number.');
 
+// Every new student starts with this password and may change it in Settings whenever they like.
+export const DEFAULT_STUDENT_PASSWORD = 'Student@123';
+
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz';
 const DIGITS = '23456789';
 

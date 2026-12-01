@@ -49,7 +49,7 @@ function TimetableEditor() {
   const [form, setForm] = useState(BLANK);
   const [editing, setEditing] = useState(null);
   const s = useSaver();
-  const ready = meta.data && classReady(meta.data, cls) && cls.section;
+  const ready = meta.data && classReady(meta.data, cls, { common: true }) && cls.section;
   const qs = new URLSearchParams(Object.entries(cls).filter(([, v]) => v)).toString();
   const grid = useFetch(ready ? `/timetable/class?${qs}` : '');
 
@@ -77,8 +77,8 @@ function TimetableEditor() {
   return (
     <>
       <h1>Timetable</h1>
-      <Card title="Choose a section" note="The timetable repeats every week. Faculty must already be assigned to the subjects (Faculty assignment).">
-        {meta.data && <div className="form-grid"><ClassPicker meta={meta.data} value={cls} onChange={setCls} withSection /></div>}
+      <Card title="Choose a section" note="The timetable repeats every week. For the first year choose “All departments” to build the common timetable shared by every department. Faculty must already be assigned (Faculty assignment).">
+        {meta.data && <div className="form-grid"><ClassPicker meta={meta.data} value={cls} onChange={setCls} withSection common /></div>}
       </Card>
       {ready && (
         <Status loading={grid.loading && !grid.data} error={grid.error}>

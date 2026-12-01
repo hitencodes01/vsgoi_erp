@@ -33,7 +33,7 @@ const admin = requireRole('ADMIN');
 router.get('/class', admin, guard(async (req, res) => {
   const c = { courseId: Number(req.query.courseId), departmentId: req.query.departmentId ? Number(req.query.departmentId) : null, semester: Number(req.query.semester) };
   const section = String(req.query.section ?? '');
-  const cls = await resolveClass(c);
+  const cls = await resolveClass(c, { common: true });
   if (cls.error) return fail(res, cls.error);
   const session = await currentSession();
   if (!session) return fail(res, 'Create an academic session first.');

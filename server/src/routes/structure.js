@@ -238,7 +238,7 @@ function classQuery(q) {
 
 router.get('/assignments', guard(async (req, res) => {
   const c = classQuery(req.query);
-  const cls = await resolveClass(c);
+  const cls = await resolveClass(c, { common: true });
   if (cls.error) return fail(res, cls.error);
   const session = await currentSession();
   if (!session) return fail(res, 'Create an academic session first.');
@@ -257,7 +257,7 @@ router.get('/assignments', guard(async (req, res) => {
     sections: SECTIONS,
     counts: Object.fromEntries(SECTIONS.map((s) => [s, counts.find((x) => x.section === s)?._count._all ?? 0])),
     subjects: subjects.map((s) => ({
-      id: s.id, code: s.code, name: s.name, common: Boolean(deptId) && s.departmentId === null,
+      id: s.id, code: s.code, name: s.name, common: s.departmentId === null && cls.course.departments.length > 0,
       assigned: Object.fromEntries(SECTIONS.map((sec) => [sec, assignments.find((a) => a.subjectId === s.id && a.section === sec)?.teacherId ?? ''])),
     })),
   });

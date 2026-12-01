@@ -5,7 +5,7 @@ import { prisma } from '../lib/prisma.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { iso, parseDate, today } from '../lib/dates.js';
 import { facultyLocal, lastTwoDigits, studentLocal, uniqueEmail } from '../lib/emails.js';
-import { tempPassword } from '../lib/password.js';
+import { DEFAULT_STUDENT_PASSWORD, tempPassword } from '../lib/password.js';
 import { SECTIONS, resolveClass, yearOf } from '../lib/classes.js';
 import { fail, guard, idOf } from '../lib/http.js';
 
@@ -88,9 +88,8 @@ const studentCols = (b, cls) => ({
 const detailsOut = (u) => ({ phone: u.phone ?? '', city: u.city ?? '', address: u.address ?? '', dateOfBirth: u.dateOfBirth ? iso(u.dateOfBirth) : '' });
 const statusOf = (u, extra) => (!u.active ? 'Inactive' : extra === 'PASSED_OUT' ? 'Passed out' : 'Active');
 
-async function newCredentials(local) {
+async function newCredentials(local, temp = tempPassword()) {
   const email = await uniqueEmail(prisma, local);
-  const temp = tempPassword();
   return { email, temp, passwordHash: await bcrypt.hash(temp, 10) };
 }
 const otherActiveAdmins = (exceptUserId) => prisma.user.count({ where: { role: 'ADMIN', active: true, id: { not: exceptUserId } } });
@@ -137,9 +136,9 @@ router.post('/students', guard(async (req, res) => {
   if (!digits) return fail(res, 'The enrollment number needs at least 2 digits (or enter the last 2 digits of Aadhaar).');
   const local = studentLocal(b.name, cls.course.code, digits);
   if (!local) return fail(res, 'Enter a name that contains letters.');
-  const { email, temp, passwordHash } = await newCredentials(local);
+  const { email, temp, passwordHash } = await newCredentials(local, DEFAULT_STUDENT_PASSWORD);
   const user = await prisma.user.create({
-    data: { email, name: b.name, role: 'STUDENT', passwordHash, mustChangePassword: true, ...b.details, student: { create: studentCols(b, cls) } },
+    data: { email, name: b.name, role: 'STUDENT', passwordHash, mustChangePassword: false, ...b.details, student: { create: studentCols(b, cls) } },
     include: { student: true },
   });
   res.status(201).json({ id: user.student.id, email, tempPassword: temp });
@@ -265,9 +264,11 @@ router.post('/users/:id/reset-password', guard(async (req, res) => {
   if (id === req.user.id) return fail(res, 'Use Settings to change your own password.');
   const u = await prisma.user.findUnique({ where: { id } });
   if (!u) return fail(res, 'User not found.', 404);
-  const temp = tempPassword();
+  // Students go back to the default password; faculty and admins get a fresh temporary one they must change.
+  const isStudent = u.role === 'STUDENT';
+  const temp = isStudent ? DEFAULT_STUDENT_PASSWORD : tempPassword();
   await prisma.$transaction([
-    prisma.user.update({ where: { id }, data: { passwordHash: await bcrypt.hash(temp, 10), mustChangePassword: true, tokenVersion: { increment: 1 } } }),
+    prisma.user.update({ where: { id }, data: { passwordHash: await bcrypt.hash(temp, 10), mustChangePassword: !isStudent, tokenVersion: { increment: 1 } } }),
     prisma.passwordReset.updateMany({ where: { userId: id, usedAt: null }, data: { usedAt: new Date() } }),
   ]);
   res.json({ tempPassword: temp });
