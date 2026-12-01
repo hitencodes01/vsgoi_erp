@@ -41,3 +41,9 @@ export const studentWhere = (subject, section) => ({
   status: 'ACTIVE',
   ...(section ? { section } : {}),
 });
+
+// Two classes share students when course, semester and section match and their departments match,
+// or either one is common (no department). Used to find clashes between lectures, exams and timetable slots.
+export const sameClass = (a, b) =>
+  a.courseId === b.courseId && a.semester === b.semester && a.section === b.section
+  && (a.departmentId === b.departmentId || a.departmentId === null || b.departmentId === null);

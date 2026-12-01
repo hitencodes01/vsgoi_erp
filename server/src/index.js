@@ -14,6 +14,10 @@ import feeRoutes from './routes/fees.js';
 import examRoutes from './routes/exams.js';
 import noticeRoutes from './routes/notices.js';
 import coordinatorRoutes from './routes/coordinator.js';
+import timetableRoutes from './routes/timetable.js';
+import holidayRoutes from './routes/holidays.js';
+import reportRoutes from './routes/reports.js';
+import { startScheduler } from './lib/timetable.js';
 
 const app = express();
 app.set('trust proxy', 1); // behind Nginx on the VPS, so rate limits see the real visitor IP
@@ -54,6 +58,9 @@ app.use('/api/fees', feeRoutes);
 app.use('/api/exams', examRoutes);
 app.use('/api/notices', noticeRoutes);
 app.use('/api/coordinator', coordinatorRoutes);
+app.use('/api/timetable', timetableRoutes);
+app.use('/api/holidays', holidayRoutes);
+app.use('/api/reports', reportRoutes);
 
 app.use((err, _req, res, _next) => {
   console.error(err);
@@ -61,4 +68,7 @@ app.use((err, _req, res, _next) => {
 });
 
 const port = process.env.PORT || 4000;
-app.listen(port, () => console.log(`VSGOI ERP API running on http://localhost:${port}`));
+app.listen(port, () => {
+  console.log(`VSGOI ERP API running on http://localhost:${port}`);
+  startScheduler();
+});

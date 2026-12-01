@@ -5,6 +5,7 @@ import { requireAuth, requireRole } from '../middleware/auth.js';
 import { SECTIONS, maxSemester, resolveClass, studentWhere, yearOf } from '../lib/classes.js';
 import { fail, guard, idOf } from '../lib/http.js';
 import { currentSession, getSettings } from '../lib/settings.js';
+import { refreshLectures } from '../lib/timetable.js';
 
 // Courses, departments, subjects, sessions, faculty assignment and promotion: admins only.
 const router = Router();
@@ -209,12 +210,14 @@ router.put('/sessions/:id/current', guard(async (req, res) => {
   const id = idOf(req);
   if (!id || !(await prisma.session.findUnique({ where: { id }, select: { id: true } }))) return fail(res, 'Session not found.', 404);
   await prisma.$transaction([prisma.session.updateMany({ data: { isCurrent: false } }), prisma.session.update({ where: { id }, data: { isCurrent: true } })]);
+  await refreshLectures({ force: true });
   res.json({ saved: true });
 }));
 
 const settingsSchema = z.object({
   attendanceThreshold: z.number({ invalid_type_error: 'Attendance limit must be a number.' }).int().min(1, 'Attendance limit must be 1 to 100.').max(100, 'Attendance limit must be 1 to 100.'),
   passPercent: z.number({ invalid_type_error: 'Pass percentage must be a number.' }).int().min(1, 'Pass percentage must be 1 to 100.').max(100, 'Pass percentage must be 1 to 100.'),
+  workingDays: z.array(z.number().int().min(1).max(7)).min(1, 'Choose at least one working day.').optional(),
 });
 
 router.get('/settings', guard(async (_req, res) => res.json({ settings: await getSettings() })));
@@ -222,7 +225,9 @@ router.get('/settings', guard(async (_req, res) => res.json({ settings: await ge
 router.put('/settings', guard(async (req, res) => {
   const b = first(settingsSchema.safeParse(req.body), res);
   if (!b) return;
-  await prisma.$transaction(Object.entries(b).map(([key, value]) => prisma.setting.upsert({ where: { key }, update: { value: String(value) }, create: { key, value: String(value) } })));
+  const text = (v) => (Array.isArray(v) ? [...new Set(v)].sort().join(',') : String(v));
+  await prisma.$transaction(Object.entries(b).map(([key, value]) => prisma.setting.upsert({ where: { key }, update: { value: text(value) }, create: { key, value: text(value) } })));
+  if (b.workingDays) await refreshLectures({ force: true }); // lectures on days that stopped being working days are suspended, and the reverse
   res.json({ settings: await getSettings() });
 }));
 
@@ -353,6 +358,7 @@ router.post('/promote', guard(async (req, res) => {
     return prisma.student.update({ where: { id: s.id }, data: { semester: { increment: 1 } } });
   });
   await prisma.$transaction(updates);
+  await refreshLectures({ force: true }); // the new semester's timetable starts generating lectures now that students are in it
   res.json({ promoted, passedOut });
 }));
 

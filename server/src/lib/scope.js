@@ -2,6 +2,7 @@ import { prisma } from './prisma.js';
 import { classLabel } from './classes.js';
 import { iso } from './dates.js';
 import { currentSession } from './settings.js';
+import { refreshLectures } from './timetable.js';
 
 const subjectInclude = { include: { course: true, department: true } };
 export const assignmentInclude = {
@@ -37,6 +38,7 @@ export async function scopeOf(user, { allSessions = false } = {}) {
 // Lectures (with a "marked" flag) for a set of assignments between two dates.
 export async function listLectures({ assignmentIds, from, to }) {
   if (!assignmentIds.length) return [];
+  await refreshLectures(); // throttled: generates upcoming lectures from the timetable if the server was asleep
   const lectures = await prisma.lecture.findMany({
     where: { assignmentId: { in: assignmentIds }, date: { gte: from, lte: to } },
     include: { assignment: { include: assignmentInclude } },

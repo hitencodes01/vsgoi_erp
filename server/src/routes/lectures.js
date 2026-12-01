@@ -5,6 +5,8 @@ import { requireAuth, requireRole } from '../middleware/auth.js';
 import { addDays, iso, parseDate, today } from '../lib/dates.js';
 import { fail, guard, idOf } from '../lib/http.js';
 import { assignmentLabel, listLectures, scopeOf } from '../lib/scope.js';
+import { currentSession } from '../lib/settings.js';
+import { HORIZON_DAYS, blockedReason, classOf } from '../lib/timetable.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -91,6 +93,9 @@ router.post('/', manage, guard(async (req, res) => {
     assignmentId: b.assignmentId, date: addDays(b.date, i * 7), startTime: b.startTime, endTime: b.endTime, room: b.room, topic: i === 0 ? b.topic : null,
   }));
   for (const row of rows) {
+    // Extra lectures may fall on a day off, but never on a holiday or on an exam day of that class.
+    const why = await blockedReason(row.date, classOf(r.assignment));
+    if (why) return fail(res, `${iso(row.date)} cannot have a lecture. ${why}.`, 409);
     const clash = await findConflict({ ...row, assignment: r.assignment });
     if (clash) return fail(res, clash, 409);
   }
@@ -123,6 +128,8 @@ router.put('/:id', manage, guard(async (req, res) => {
   if (moved && (await hasAttendance(l.id))) {
     return fail(res, 'Attendance was already marked, so the subject and date cannot change. You can still change the time, room or topic.', 409);
   }
+  const why = await blockedReason(b.date, classOf(r.assignment));
+  if (why) return fail(res, `${iso(b.date)} cannot have a lecture. ${why}.`, 409);
   const clash = await findConflict({ ...b, assignment: r.assignment, ignoreId: l.id });
   if (clash) return fail(res, clash, 409);
   await prisma.lecture.update({ where: { id: l.id }, data: { assignmentId: b.assignmentId, date: b.date, startTime: b.startTime, endTime: b.endTime, room: b.room, topic: b.topic } });
@@ -139,11 +146,39 @@ router.patch('/:id/suspend', manage, guard(async (req, res) => {
   if (p.data.suspended) {
     if (await hasAttendance(l.id)) return fail(res, 'Attendance was already marked for this lecture, so it cannot be suspended.', 409);
   } else {
+    const why = await blockedReason(l.date, classOf(l.assignment), { withWeekdays: Boolean(l.slotId) });
+    if (why) return fail(res, `It cannot be resumed. ${why}.`, 409);
     const clash = await findConflict({ assignment: l.assignment, date: l.date, startTime: l.startTime, endTime: l.endTime, room: l.room, ignoreId: l.id });
     if (clash) return fail(res, `It cannot be resumed. ${clash}`, 409);
   }
-  await prisma.lecture.update({ where: { id: l.id }, data: { suspended: p.data.suspended, suspendReason: p.data.suspended ? p.data.reason || null : null } });
+  await prisma.lecture.update({ where: { id: l.id }, data: { suspended: p.data.suspended, suspendAuto: false, suspendReason: p.data.suspended ? p.data.reason || null : null } });
   res.json({ suspended: p.data.suspended });
+}));
+
+// Suspend (or resume) every lecture of one faculty member in a period, for example while on leave.
+// Only lectures that already exist can be changed, which is the next HORIZON_DAYS; held lectures are never touched.
+router.post('/suspend-range', manage, guard(async (req, res) => {
+  const p = z.object({
+    from: z.string(), to: z.string(), suspended: z.boolean(),
+    reason: z.string().trim().max(200, 'The reason is too long.').optional(), teacherId: z.number().int().optional(),
+  }).safeParse(req.body);
+  if (!p.success) return fail(res, p.error.issues[0].message);
+  const from = parseDate(p.data.from);
+  const to = parseDate(p.data.to);
+  if (!from || !to) return fail(res, 'Enter valid dates.');
+  if (to < from) return fail(res, 'The last day cannot be before the first day.');
+  if (from < today()) return fail(res, 'Choose dates from today onwards.');
+  if (to > addDays(today(), HORIZON_DAYS)) return fail(res, `Lectures are prepared ${HORIZON_DAYS} days ahead, so choose a period ending by ${iso(addDays(today(), HORIZON_DAYS))}.`);
+
+  let teacherId = p.data.teacherId;
+  if (req.user.role === 'TEACHER') teacherId = (await prisma.teacher.findUnique({ where: { userId: req.user.id }, select: { id: true } }))?.id;
+  if (!teacherId) return fail(res, 'Choose a faculty member.');
+  const session = await currentSession();
+  const where = { date: { gte: from, lte: to }, assignment: { teacherId, sessionId: session?.id ?? -1 }, attendance: { none: {} } };
+  const r = p.data.suspended
+    ? await prisma.lecture.updateMany({ where: { ...where, suspended: false }, data: { suspended: true, suspendAuto: false, suspendReason: p.data.reason || 'Faculty on leave' } })
+    : await prisma.lecture.updateMany({ where: { ...where, suspended: true, suspendAuto: false }, data: { suspended: false, suspendReason: null } });
+  res.json({ changed: r.count });
 }));
 
 router.delete('/:id', manage, guard(async (req, res) => {

@@ -179,6 +179,7 @@ model Assignment {
   session    Session      @relation(fields: [sessionId], references: [id])
   section    String       @db.VarChar(1)
   lectures   Lecture[]
+  slots      TimetableSlot[]
   exams      Exam[]
   attendance Attendance[]
 
@@ -197,8 +198,14 @@ model Lecture {
   topic        String?
   suspended    Boolean      @default(false)
   suspendReason String?     @db.VarChar(200)
+  // true when the system suspended it (holiday, exam day, non-working day); it resumes by itself when that no longer applies.
+  suspendAuto  Boolean      @default(false)
+  // set when the lecture was generated from the weekly timetable; empty for lectures added by hand
+  slotId       Int?
+  slot         TimetableSlot? @relation(fields: [slotId], references: [id], onDelete: SetNull)
   attendance   Attendance[]
 
+  @@unique([slotId, date])
   @@index([assignmentId, date])
   @@index([date])
 }
@@ -219,6 +226,31 @@ model Attendance {
   @@index([date])
   @@index([assignmentId, date])
   @@index([studentId])
+}
+
+// One repeating weekly class: "this subject and section, every Monday 09:00-10:00 in room 12".
+// Lectures are generated from these slots automatically (see src/lib/timetable.js).
+model TimetableSlot {
+  id           Int        @id @default(autoincrement())
+  assignmentId Int
+  assignment   Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  weekday      Int        // 1 = Monday ... 7 = Sunday
+  startTime    String
+  endTime      String
+  room         String?    @db.VarChar(50)
+  lectures     Lecture[]
+
+  @@index([assignmentId])
+}
+
+// A holiday or break: one day or any range, such as a two-week vacation. Both dates are included.
+model Holiday {
+  id        Int      @id @default(autoincrement())
+  title     String   @db.VarChar(100)
+  startDate DateTime @db.Date
+  endDate   DateTime @db.Date
+
+  @@index([startDate, endDate])
 }
 
 model Exam {
