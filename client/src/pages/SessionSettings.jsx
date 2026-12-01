@@ -9,10 +9,12 @@ export default function SessionSettings() {
   const settings = useFetch('/structure/settings');
   const [name, setName] = useState('');
   const [form, setForm] = useState({ attendanceThreshold: '75', passPercent: '40' });
+  const [days, setDays] = useState([1, 2, 3, 4, 5, 6]);
   const a = useSaver();
   const b = useSaver();
 
   useEffect(() => {
+    if (settings.data) setDays(settings.data.settings.workingDays);
     if (settings.data) setForm({ attendanceThreshold: String(settings.data.settings.attendanceThreshold), passPercent: String(settings.data.settings.passPercent) });
   }, [settings.data]);
 
@@ -24,7 +26,7 @@ export default function SessionSettings() {
   const saveSettings = (e) => {
     e.preventDefault();
     b.run(async () => {
-      await api('/structure/settings', { method: 'PUT', body: { attendanceThreshold: Number(form.attendanceThreshold), passPercent: Number(form.passPercent) } });
+      await api('/structure/settings', { method: 'PUT', body: { attendanceThreshold: Number(form.attendanceThreshold), passPercent: Number(form.passPercent), workingDays: days } });
       b.setOk('Settings saved.');
     });
   };
@@ -61,6 +63,15 @@ export default function SessionSettings() {
         <form onSubmit={saveSettings} noValidate className="narrow">
           <div className="field"><label htmlFor="thr">Minimum attendance (%)</label><input id="thr" type="number" min="1" max="100" value={form.attendanceThreshold} onChange={(e) => setForm({ ...form, attendanceThreshold: e.target.value })} /><div className="hint">Students below this are flagged on dashboards.</div></div>
           <div className="field"><label htmlFor="pass">Pass marks (%)</label><input id="pass" type="number" min="1" max="100" value={form.passPercent} onChange={(e) => setForm({ ...form, passPercent: e.target.value })} /><div className="hint">Used for pass or fail in results.</div></div>
+          <div className="field">
+            <label>Working days</label>
+            <div className="days">
+              {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((n, i) => (
+                <label key={n} className="check"><input type="checkbox" checked={days.includes(i + 1)} onChange={(e) => setDays(e.target.checked ? [...days, i + 1].sort() : days.filter((d) => d !== i + 1))} />{n}</label>
+              ))}
+            </div>
+            <div className="hint">Timetable lectures are created only on these days. Changing this updates upcoming lectures automatically.</div>
+          </div>
           <Feedback error={b.error} ok={b.ok} />
           <button className="btn" disabled={b.busy}>Save rules</button>
         </form>

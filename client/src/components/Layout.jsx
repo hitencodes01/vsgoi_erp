@@ -7,13 +7,13 @@ const NAV = {
   ADMIN: [
     ['/', 'Dashboard'],
     'People', ['/students', 'Students'], ['/faculty', 'Faculty'], ['/admins', 'Admins'],
-    'Academics', ['/courses', 'Courses'], ['/departments', 'Departments'], ['/subjects', 'Subjects'], ['/assignments', 'Faculty assignment'], ['/lectures', 'Lectures'],
-    'Records', ['/records', 'Attendance'], ['/exams', 'Exams'], ['/fees', 'Fees'], ['/notices', 'Notices'],
+    'Academics', ['/courses', 'Courses'], ['/departments', 'Departments'], ['/subjects', 'Subjects'], ['/assignments', 'Faculty assignment'], ['/timetable', 'Timetable'], ['/holidays', 'Holidays'], ['/lectures', 'Lectures'],
+    'Records', ['/records', 'Attendance'], ['/reports', 'Student reports'], ['/exams', 'Exams'], ['/fees', 'Fees'], ['/notices', 'Notices'],
     'Tools', ['/import', 'Import students'], ['/promote', 'Promote students'], ['/session', 'Session & settings'],
     ['/settings', 'My settings'],
   ],
-  TEACHER: [['/', 'Dashboard'], ['/lectures', 'My lectures'], ['/records', 'Attendance'], ['/exams', 'Exams & marks'], ['/notices', 'Notices'], ['/settings', 'Settings']],
-  STUDENT: [['/', 'Dashboard'], ['/lectures', 'Timetable'], ['/records', 'My attendance'], ['/results', 'Results'], ['/fees', 'Fees'], ['/notices', 'Notices'], ['/settings', 'Settings']],
+  TEACHER: [['/', 'Dashboard'], ['/timetable', 'My timetable'], ['/lectures', 'My lectures'], ['/reports', 'Student reports'], ['/records', 'Attendance'], ['/exams', 'Exams & marks'], ['/notices', 'Notices'], ['/settings', 'Settings']],
+  STUDENT: [['/', 'Dashboard'], ['/timetable', 'Timetable'], ['/lectures', 'Upcoming lectures'], ['/my-report', 'My report'], ['/records', 'My attendance'], ['/results', 'Results'], ['/fees', 'Fees'], ['/notices', 'Notices'], ['/settings', 'Settings']],
 };
 
 export default function Layout() {

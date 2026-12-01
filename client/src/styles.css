@@ -150,3 +150,10 @@ input[type=file]{height:auto;padding:8px;border:1px dashed var(--line);border-ra
 @media (max-width:820px){.nav-head{display:none}.side{overflow-y:visible}}
 .badge.s-suspended{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
 .tbl tr.suspended td{color:var(--mute)}
+.week{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.day h3{margin:0 0 8px;font-size:14px;color:var(--mute);font-weight:600}
+.slot{border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:8px;padding:8px 10px;margin-bottom:8px;background:var(--surface);font-size:14px}
+.slot-actions{display:flex;gap:12px;margin-top:4px}
+ul.plain{list-style:none;margin:0 0 8px;padding:0}ul.plain li{padding:4px 0}
+.days{display:flex;flex-wrap:wrap;gap:12px}
+.check{display:inline-flex;align-items:center;gap:6px;font-size:14px;margin:0}

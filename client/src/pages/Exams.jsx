@@ -34,7 +34,7 @@ export function ExamForm() {
                 </div>
                 <div className="field"><label htmlFor="n">Exam name</label><input id="n" value={form.name} placeholder="Mid Sem 1" onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
                 <div className="field"><label htmlFor="m">Maximum marks</label><input id="m" type="number" min="1" value={form.maxMarks} onChange={(e) => setForm({ ...form, maxMarks: e.target.value })} /></div>
-                <div className="field"><label htmlFor="d">Date (optional)</label><input id="d" type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></div>
+                <div className="field"><label htmlFor="d">Date (optional)</label><input id="d" type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /><div className="hint">Lectures of this class are suspended on the exam date automatically.</div></div>
               </div>
               <Feedback error={s.error} />
               <div className="toolbar">
@@ -95,7 +95,7 @@ export function ExamMarks() {
                 <div className="form-grid">
                   <div className="field"><label htmlFor="n">Exam name</label><input id="n" value={meta.name} onChange={(e) => setMeta({ ...meta, name: e.target.value })} /></div>
                   <div className="field"><label htmlFor="m">Maximum marks</label><input id="m" type="number" min="1" value={meta.maxMarks} onChange={(e) => setMeta({ ...meta, maxMarks: e.target.value })} /></div>
-                  <div className="field"><label htmlFor="d">Date</label><input id="d" type="date" value={meta.date} onChange={(e) => setMeta({ ...meta, date: e.target.value })} /></div>
+                  <div className="field"><label htmlFor="d">Date</label><input id="d" type="date" value={meta.date} onChange={(e) => setMeta({ ...meta, date: e.target.value })} /><div className="hint">Lectures of this class are suspended on the exam date automatically.</div></div>
                 </div>
                 <Feedback error={a.error} ok={a.ok} />
                 <div className="toolbar">

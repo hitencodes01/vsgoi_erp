@@ -23,7 +23,7 @@ export default function MyClass() {
                     {c.students.map((s) => (
                       <tr key={s.id}>
                         <td>{s.enrollmentNo}</td><td>{s.name}</td><td>{s.contact || '–'}</td><td>{s.fatherName || '–'}</td><td>{s.personalEmail || '–'}</td>
-                        <td><Link to={`/my-class/students/${s.id}`}>Edit</Link></td>
+                        <td><Link to={`/reports/student/${s.id}`}>Report</Link> · <Link to={`/my-class/students/${s.id}`}>Edit</Link></td>
                       </tr>
                     ))}
                   </tbody>

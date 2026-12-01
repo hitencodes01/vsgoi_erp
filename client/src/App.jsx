@@ -21,6 +21,10 @@ import { FeeDemandForm, FeeDetail, FeesRoute } from './pages/Fees.jsx';
 import { ExamForm, ExamMarks } from './pages/Exams.jsx';
 import Results from './pages/Results.jsx';
 import MyClass, { MyClassStudent } from './pages/MyClass.jsx';
+import Timetable from './pages/Timetable.jsx';
+import Holidays from './pages/Holidays.jsx';
+import Reports from './pages/Reports.jsx';
+import StudentReport from './pages/StudentReport.jsx';
 
 function Protected({ children }) {
   const { user, loading } = useAuth();
@@ -54,6 +58,11 @@ export default function App() {
         <Route path="records" element={<Records />} />
         <Route path="fees" element={<FeesRoute />} />
         <Route path="results" element={<Only roles={['STUDENT']}><Results /></Only>} />
+        <Route path="timetable" element={<Timetable />} />
+        <Route path="my-report" element={<Only roles={['STUDENT']}><StudentReport /></Only>} />
+        <Route path="reports" element={<Only roles={STAFF}><Reports /></Only>} />
+        <Route path="reports/student/:id" element={<Only roles={STAFF}><StudentReport /></Only>} />
+        <Route path="holidays" element={admin(<Holidays />)} />
 
         {/* faculty who coordinate a class (the server checks this) */}
         <Route path="my-class" element={<Only roles={['TEACHER']}><MyClass /></Only>} />
