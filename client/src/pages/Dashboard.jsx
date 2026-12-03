@@ -1,8 +1,8 @@
 import { useAuth } from '../auth/AuthContext.jsx';
-import AdminDashboard from './dashboards/AdminDashboard.jsx';
-import FacultyDashboard from './dashboards/FacultyDashboard.jsx';
-import StudentDashboard from './dashboards/StudentDashboard.jsx';
-import DepartmentOverview from './dashboards/DepartmentOverview.jsx';
+import AdminDashboard from './home/AdminDashboard.jsx';
+import FacultyDashboard from './home/FacultyDashboard.jsx';
+import StudentDashboard from './home/StudentDashboard.jsx';
+import DepartmentOverview from './home/DepartmentOverview.jsx';
 
 export default function Dashboard() {
   const { user } = useAuth();
