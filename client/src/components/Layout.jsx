@@ -7,10 +7,16 @@ const NAV = {
   ADMIN: [
     ['/', 'Dashboard'],
     'People', ['/students', 'Students'], ['/faculty', 'Faculty'], ['/admins', 'Admins'],
-    'Academics', ['/courses', 'Courses'], ['/departments', 'Departments'], ['/subjects', 'Subjects'], ['/assignments', 'Faculty assignment'], ['/timetable', 'Timetable'], ['/holidays', 'Holidays'], ['/lectures', 'Lectures'],
+    'Academics', ['/courses', 'Courses'], ['/departments', 'Departments'], ['/subjects', 'Subjects'], ['/assignments', 'Faculty assignment'], ['/timetable/structure', 'Day structure'], ['/timetable', 'Timetable'], ['/holidays', 'Holidays'], ['/lectures', 'Lectures'],
     'Records', ['/records', 'Attendance'], ['/reports', 'Student reports'], ['/exams', 'Exams'], ['/fees', 'Fees'], ['/notices', 'Notices'],
     'Tools', ['/import', 'Import students'], ['/promote', 'Promote students'], ['/session', 'Session & settings'],
     ['/settings', 'My settings'],
+  ],
+  // A head of department is faculty with a department desk on top.
+  HOD: [
+    ['/', 'Dashboard'],
+    'Department', ['/department/students', 'Students'], ['/department/faculty', 'Faculty'], ['/assignments', 'Faculty assignment'], ['/timetable', 'Department timetable'], ['/reports', 'Student reports'],
+    'My teaching', ['/my-timetable', 'My timetable'], ['/lectures', 'My lectures'], ['/records', 'Attendance'], ['/exams', 'Exams & marks'], ['/notices', 'Notices'], ['/settings', 'Settings'],
   ],
   TEACHER: [['/', 'Dashboard'], ['/timetable', 'My timetable'], ['/lectures', 'My lectures'], ['/reports', 'Student reports'], ['/records', 'Attendance'], ['/exams', 'Exams & marks'], ['/notices', 'Notices'], ['/settings', 'Settings']],
   STUDENT: [['/', 'Dashboard'], ['/timetable', 'Timetable'], ['/lectures', 'Upcoming lectures'], ['/my-report', 'My report'], ['/records', 'My attendance'], ['/results', 'Results'], ['/fees', 'Fees'], ['/notices', 'Notices'], ['/settings', 'Settings']],
@@ -18,7 +24,7 @@ const NAV = {
 
 export default function Layout() {
   const { user, logout } = useAuth();
-  const base = NAV[user.role] || NAV.STUDENT;
+  const base = user.role === 'TEACHER' && user.isHod ? NAV.HOD : NAV[user.role] || NAV.STUDENT;
   // Coordinators are still faculty; they just get one extra page.
   const items = user.isCoordinator ? [base[0], ['/my-class', 'My class'], ...base.slice(1)] : base;
   return (

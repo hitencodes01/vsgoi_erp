@@ -15,7 +15,7 @@ const addDays = (d, n) => new Date(d.getTime() + n * 86400000);
 const pad = (n) => String(n).padStart(2, '0');
 
 const COURSES = [
-  { code: 'BTECH', name: 'B.Tech', semesters: 8, departments: [['CSE', 'Computer Science & Engineering'], ['CS', 'Computer Science'], ['ME', 'Mechanical Engineering'], ['EE', 'Electrical Engineering']] },
+  { code: 'BTECH', name: 'B.Tech', semesters: 8, common: 2, departments: [['CSE', 'Computer Science & Engineering'], ['CS', 'Computer Science'], ['ME', 'Mechanical Engineering'], ['EE', 'Electrical Engineering']] },
   { code: 'BBA', name: 'BBA', semesters: 6, departments: [] },
   { code: 'BCA', name: 'BCA', semesters: 6, departments: [] },
   { code: 'MBA', name: 'MBA', semesters: 4, departments: [] },
@@ -60,7 +60,7 @@ async function main() {
   // courses and departments
   const courses = {};
   for (const c of COURSES) {
-    const course = await prisma.course.create({ data: { code: c.code, name: c.name, semesters: c.semesters } });
+    const course = await prisma.course.create({ data: { code: c.code, name: c.name, semesters: c.semesters, commonSemesters: c.common ?? 0 } });
     courses[c.code] = { ...course, departments: {} };
     for (const [code, name] of c.departments) courses[c.code].departments[code] = await prisma.department.create({ data: { courseId: course.id, code, name } });
   }

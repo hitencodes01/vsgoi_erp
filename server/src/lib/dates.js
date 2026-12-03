@@ -1,7 +1,10 @@
 // Dates are stored as calendar days (UTC midnight) to match MySQL DATE columns.
+// "Today" is the calendar day in the college's time zone (TIMEZONE in .env, default India), not the server's, so a host in
+// another country cannot shift lectures and attendance by a day.
+const TIMEZONE = process.env.TIMEZONE || 'Asia/Kolkata';
 export const today = () => {
-  const n = new Date();
-  return new Date(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()));
+  const [y, m, d] = new Intl.DateTimeFormat('en-CA', { timeZone: TIMEZONE }).format(new Date()).split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d));
 };
 export const addDays = (d, n) => new Date(d.getTime() + n * 86400000);
 export const iso = (d) => d.toISOString().slice(0, 10);

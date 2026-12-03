@@ -1,8 +1,9 @@
 import { Router } from 'express';
 import { prisma } from '../lib/prisma.js';
 import { requireAuth } from '../middleware/auth.js';
-import { COMMON_SEMESTERS, SECTIONS } from '../lib/classes.js';
+
 import { currentSession, getSettings } from '../lib/settings.js';
+import { facultyOf, hodScopes } from '../lib/hod.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -14,23 +15,28 @@ router.get('/', async (req, res) => {
     currentSession(),
     getSettings(),
   ]);
+  // A head of department only sees their own course/department in pickers, and their own faculty.
+  const scopes = req.user.role === 'TEACHER' ? await hodScopes(req.user.id) : [];
+  const shown = scopes.length
+    ? courses.filter((c) => scopes.some((s) => s.courseId === c.id)).map((c) => ({ ...c, departments: c.departments.filter((d) => scopes.some((s) => s.courseId === c.id && (s.departmentId === null || s.departmentId === d.id))) }))
+    : courses;
   const out = {
+    hod: scopes.length ? { scopes } : null,
     session: session ? { id: session.id, name: session.name } : null,
-    sections: SECTIONS,
-    commonSemesters: COMMON_SEMESTERS,
+    sections: settings.sections,
     settings,
-    courses: courses.map((c) => ({
-      id: c.id, code: c.code, name: c.name, semesters: c.semesters,
+    courses: shown.map((c) => ({
+      id: c.id, code: c.code, name: c.name, semesters: c.semesters, commonSemesters: c.commonSemesters,
       departments: c.departments.map((d) => ({ id: d.id, code: d.code, name: d.name, semesters: d.semesters ?? c.semesters })),
     })),
   };
-  if (req.user.role === 'ADMIN') {
+  if (req.user.role === 'ADMIN' || scopes.length) {
     const [teachers, sessions] = await Promise.all([
-      prisma.teacher.findMany({ include: { user: { select: { name: true, active: true } } }, orderBy: { employeeCode: 'asc' } }),
-      prisma.session.findMany({ orderBy: { name: 'desc' } }),
+      prisma.teacher.findMany({ where: scopes.length ? facultyOf(scopes) : {}, include: { user: { select: { name: true, active: true } } }, orderBy: { employeeCode: 'asc' } }),
+      req.user.role === 'ADMIN' ? prisma.session.findMany({ orderBy: { name: 'desc' } }) : [],
     ]);
     out.teachers = teachers.map((t) => ({ id: t.id, name: t.user.name, employeeCode: t.employeeCode, active: t.user.active }));
-    out.sessions = sessions.map((s) => ({ id: s.id, name: s.name, isCurrent: s.isCurrent }));
+    if (req.user.role === 'ADMIN') out.sessions = sessions.map((s) => ({ id: s.id, name: s.name, isCurrent: s.isCurrent }));
   }
   res.json(out);
 });

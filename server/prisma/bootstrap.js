@@ -8,7 +8,7 @@ import { tempPassword } from '../src/lib/password.js';
 const prisma = new PrismaClient();
 
 const COURSES = [
-  { code: 'BTECH', name: 'B.Tech', semesters: 8, departments: [['CSE', 'Computer Science & Engineering'], ['CS', 'Computer Science'], ['ME', 'Mechanical Engineering'], ['EE', 'Electrical Engineering']] },
+  { code: 'BTECH', name: 'B.Tech', semesters: 8, common: 2, departments: [['CSE', 'Computer Science & Engineering'], ['CS', 'Computer Science'], ['ME', 'Mechanical Engineering'], ['EE', 'Electrical Engineering']] },
   { code: 'BBA', name: 'BBA', semesters: 6, departments: [] },
   { code: 'BCA', name: 'BCA', semesters: 6, departments: [] },
   { code: 'MBA', name: 'MBA', semesters: 4, departments: [] },
@@ -27,7 +27,7 @@ async function main() {
   }
 
   for (const c of COURSES) {
-    const course = (await prisma.course.findUnique({ where: { code: c.code } })) ?? (await prisma.course.create({ data: { code: c.code, name: c.name, semesters: c.semesters } }));
+    const course = (await prisma.course.findUnique({ where: { code: c.code } })) ?? (await prisma.course.create({ data: { code: c.code, name: c.name, semesters: c.semesters, commonSemesters: c.common ?? 0 } }));
     for (const [code, name] of c.departments) {
       await prisma.department.upsert({ where: { courseId_code: { courseId: course.id, code } }, update: {}, create: { courseId: course.id, code, name } });
     }

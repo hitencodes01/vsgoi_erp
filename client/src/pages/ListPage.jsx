@@ -16,8 +16,8 @@ const KINDS = {
   },
   faculty: {
     title: 'Faculty', path: '/people/faculty', roles: A, add: '/faculty/new', edit: (r) => `/faculty/${r.id}/edit`,
-    cols: [['employeeCode', 'Code'], ['name', 'Name'], ['email', 'Login email'], ['contact', 'Contact'], ['assignments', 'Subjects'], ['status', 'Status']],
-    filters: [['status', 'Status']],
+    cols: [['employeeCode', 'Code'], ['name', 'Name'], ['home', 'Course / dept'], ['hod', 'Role'], ['email', 'Login email'], ['contact', 'Contact'], ['assignments', 'Subjects'], ['status', 'Status']],
+    filters: [['home', 'Course / dept'], ['status', 'Status']],
   },
   admins: {
     title: 'Admins', path: '/people/admins', roles: A, add: '/admins/new', edit: (r) => `/admins/${r.id}/edit`,

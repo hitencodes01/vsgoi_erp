@@ -10,7 +10,7 @@ export const classBody = (v) => ({
 // common: the department may stay empty in the first year (common subjects, taught to all departments together).
 export const classReady = (meta, v, { common = false } = {}) => {
   const c = meta.courses.find((x) => x.id === Number(v.courseId));
-  return Boolean(c && v.semester && (!c.departments.length || v.departmentId || (common && Number(v.semester) <= meta.commonSemesters)));
+  return Boolean(c && v.semester && (!c.departments.length || v.departmentId || (common && Number(v.semester) <= (c.commonSemesters ?? 0))));
 };
 
 // common: for subjects. The department may stay empty ("all departments") in the first year, when every department shares subjects.
@@ -18,8 +18,11 @@ export default function ClassPicker({ meta, value, onChange, withSection = false
   const course = meta.courses.find((c) => c.id === Number(value.courseId));
   const dept = course?.departments.find((d) => d.id === Number(value.departmentId));
   const needsDept = Boolean(course?.departments.length);
-  const isCommon = common && needsDept && !dept;
-  const max = isCommon ? meta.commonSemesters : dept?.semesters ?? course?.semesters ?? 0;
+  // Courses can have common opening semesters (set on the course); 0 means every department is separate from the start.
+  const commonMax = course?.commonSemesters ?? 0;
+  const allowCommon = common && needsDept && commonMax > 0;
+  const isCommon = allowCommon && !dept;
+  const max = isCommon ? commonMax : dept?.semesters ?? course?.semesters ?? 0;
   const set = (patch) => onChange({ ...value, ...patch });
   const semesterOptions = Array.from({ length: max }, (_, i) => i + 1);
 
@@ -36,15 +39,15 @@ export default function ClassPicker({ meta, value, onChange, withSection = false
         <div className="field">
           <label>Department</label>
           <select value={value.departmentId ?? ''} disabled={disabled} onChange={(e) => set({ departmentId: e.target.value, semester: '' })}>
-            <option value="">{common ? 'All departments (common, first year)' : optional ? 'All departments' : 'Choose…'}</option>
+            <option value="">{allowCommon ? 'All departments (common, first year)' : optional ? 'All departments' : 'Choose…'}</option>
             {course.departments.map((d) => <option key={d.id} value={d.id}>{d.code} · {d.name}</option>)}
           </select>
-          {isCommon && <div className="hint">Common subjects are studied by every department together. Only the first {meta.commonSemesters} semesters can be common.</div>}
+          {isCommon && <div className="hint">Common subjects are studied by every department together. Only the first {commonMax} semesters of {course.code} are common.</div>}
         </div>
       )}
       <div className="field">
         <label>Semester</label>
-        <select value={value.semester ?? ''} disabled={disabled || !course || (needsDept && !dept && !optional && !common)} onChange={(e) => set({ semester: e.target.value })}>
+        <select value={value.semester ?? ''} disabled={disabled || !course || (needsDept && !dept && !optional && !allowCommon)} onChange={(e) => set({ semester: e.target.value })}>
           <option value="">{optional ? 'All semesters' : 'Choose…'}</option>
           {semesterOptions.map((n) => <option key={n} value={n}>Semester {n} (Year {Math.ceil(n / 2)})</option>)}
         </select>

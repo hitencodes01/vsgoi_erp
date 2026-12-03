@@ -3,14 +3,15 @@ import { Card, Kpi, Notices, Status, pct, toneFor } from '../../components/ui.js
 import { RankList, RateBars, TrendChart } from '../../components/charts.jsx';
 import LectureList from '../../components/LectureList.jsx';
 
-export default function FacultyDashboard() {
+// embedded: shown under the head-of-department desk, so it leaves out its own page heading.
+export default function FacultyDashboard({ embedded = false }) {
   const { data: d, loading, error, reload } = useFetch('/dashboard/faculty');
   return (
     <Status loading={loading} error={error}>
       {d && (
         <>
-          <h1>Faculty dashboard</h1>
-          <p className="sub">{d.session ? `Session ${d.session}` : 'No academic session is active yet.'}</p>
+          {!embedded && <h1>Faculty dashboard</h1>}
+          {!embedded && <p className="sub">{d.session ? `Session ${d.session}` : 'No academic session is active yet.'}</p>}
           <div className="kpis">
             <Kpi label="Lectures today" value={d.kpis.lecturesToday} />
             <Kpi label="Attendance to mark" value={d.kpis.pendingMarking} tone={d.kpis.pendingMarking ? 'warn' : 'good'} hint="Today and the past 7 days" />

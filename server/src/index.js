@@ -17,6 +17,7 @@ import coordinatorRoutes from './routes/coordinator.js';
 import timetableRoutes from './routes/timetable.js';
 import holidayRoutes from './routes/holidays.js';
 import reportRoutes from './routes/reports.js';
+import hodRoutes from './routes/hod.js';
 import { startScheduler } from './lib/timetable.js';
 
 const app = express();
@@ -61,6 +62,7 @@ app.use('/api/coordinator', coordinatorRoutes);
 app.use('/api/timetable', timetableRoutes);
 app.use('/api/holidays', holidayRoutes);
 app.use('/api/reports', reportRoutes);
+app.use('/api/hod', hodRoutes);
 
 app.use((err, _req, res, _next) => {
   console.error(err);

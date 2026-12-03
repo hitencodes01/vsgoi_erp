@@ -5,14 +5,15 @@ import { numOrNull } from '../components/forms.jsx';
 export const CourseForm = () => (
   <EntityForm
     noun="course" base="/structure/courses" listPath="/courses" backLabel="courses"
-    blank={{ code: '', name: '', semesters: '8' }}
+    blank={{ code: '', name: '', semesters: '8', commonSemesters: '0' }}
     fields={[
       { key: 'code', label: 'Course code', upper: true, hint: 'Short code such as BTECH. Used in student emails.' },
       { key: 'name', label: 'Course name' },
       { key: 'semesters', label: 'Total semesters', type: 'number', min: 1, max: 12, hint: 'BTECH 8, BBA 6, BCA 6, MBA 4, Diploma 6, ITI 4. Years = semesters ÷ 2.' },
+      { key: 'commonSemesters', label: 'Common opening semesters', type: 'number', min: 0, max: 4, hint: 'Semesters where every department studies the same subjects (BTECH first year = 2). Use 0 for courses without departments or without a common year.' },
     ]}
-    fromItem={(i) => ({ code: i.code, name: i.name, semesters: String(i.semesters) })}
-    toBody={(f) => ({ code: f.code, name: f.name, semesters: Number(f.semesters) })}
+    fromItem={(i) => ({ code: i.code, name: i.name, semesters: String(i.semesters), commonSemesters: String(i.commonSemesters) })}
+    toBody={(f) => ({ code: f.code, name: f.name, semesters: Number(f.semesters), commonSemesters: Number(f.commonSemesters || 0) })}
   />
 );
 

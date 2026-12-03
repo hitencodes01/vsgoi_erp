@@ -6,7 +6,8 @@ import { requireAuth, requireRole } from '../middleware/auth.js';
 import { iso, parseDate, today } from '../lib/dates.js';
 import { facultyLocal, lastTwoDigits, studentLocal, uniqueEmail } from '../lib/emails.js';
 import { DEFAULT_STUDENT_PASSWORD, tempPassword } from '../lib/password.js';
-import { SECTIONS, resolveClass, yearOf } from '../lib/classes.js';
+import { resolveClass, yearOf } from '../lib/classes.js';
+import { getSections } from '../lib/settings.js';
 import { fail, guard, idOf } from '../lib/http.js';
 
 // Students, faculty and admins: only admins can add or change them.
@@ -30,7 +31,7 @@ const studentFields = {
   courseId: z.number({ invalid_type_error: 'Choose a course.', required_error: 'Choose a course.' }).int(),
   departmentId: z.number().int().nullable().optional(),
   semester: z.number({ invalid_type_error: 'Choose a semester.', required_error: 'Choose a semester.' }).int(),
-  section: z.enum(SECTIONS, { errorMap: () => ({ message: 'Section must be A, B or C.' }) }),
+  section: z.string().trim().toUpperCase().regex(/^[A-Z]$/, 'Choose a section.'),
   alternateContact: optPhone,
   personalEmail: z.union([z.string().trim().email('Enter a valid personal email.'), z.literal('')]).optional(),
   fatherName: text(100, "Father's name is too long."),
@@ -53,8 +54,10 @@ const employeeCode = z.string().trim().min(1, 'Enter the employee code.').max(30
 
 const createStudent = z.object({ name: nameField, aadhaarLast2: aadhaar2, ...studentFields, ...details });
 const editStudent = z.object({ name: nameField, email: emailField, status: z.enum(['ACTIVE', 'PASSED_OUT']).optional(), ...studentFields, ...details });
-const createFaculty = z.object({ name: nameField, employeeCode, ...details });
-const editFaculty = z.object({ name: nameField, email: emailField, employeeCode, ...details });
+// Home course/department of a faculty member; "HOD" makes them head of exactly that scope.
+const home = { courseId: z.number().int().nullable().optional(), departmentId: z.number().int().nullable().optional(), isHod: z.boolean().optional() };
+const createFaculty = z.object({ name: nameField, employeeCode, ...home, ...details });
+const editFaculty = z.object({ name: nameField, email: emailField, employeeCode, ...home, ...details });
 const createAdmin = z.object({ name: nameField, ...details });
 const editAdmin = z.object({ name: nameField, email: emailField, ...details });
 
@@ -91,6 +94,23 @@ const statusOf = (u, extra) => (!u.active ? 'Inactive' : extra === 'PASSED_OUT' 
 async function newCredentials(local, temp = tempPassword()) {
   const email = await uniqueEmail(prisma, local);
   return { email, temp, passwordHash: await bcrypt.hash(temp, 10) };
+}
+// Validates a faculty member's home and HOD flag. Returns the columns to save, or sends the error itself.
+async function homeOf(b, res, ignoreTeacherId) {
+  if (!b.courseId) {
+    if (b.departmentId || b.isHod) return void fail(res, 'Choose the course first.');
+    return { courseId: null, departmentId: null, isHod: false };
+  }
+  const course = await prisma.course.findUnique({ where: { id: b.courseId }, include: { departments: true } });
+  if (!course) return void fail(res, 'Choose a valid course.');
+  const departmentId = b.departmentId || null;
+  if (departmentId && !course.departments.some((d) => d.id === departmentId)) return void fail(res, 'That department is not part of the course.');
+  const isHod = Boolean(b.isHod);
+  if (isHod) {
+    const other = await prisma.teacher.findFirst({ where: { isHod: true, courseId: course.id, departmentId, ...(ignoreTeacherId ? { id: { not: ignoreTeacherId } } : {}) }, include: { user: { select: { name: true } } } });
+    if (other) return void fail(res, `${other.user.name} is already the head of ${departmentId ? 'that department' : course.code}. Remove that first.`, 409);
+  }
+  return { courseId: course.id, departmentId, isHod };
 }
 const otherActiveAdmins = (exceptUserId) => prisma.user.count({ where: { role: 'ADMIN', active: true, id: { not: exceptUserId } } });
 
@@ -132,6 +152,7 @@ router.post('/students', guard(async (req, res) => {
   if (!b) return;
   const cls = await resolveClass(b);
   if (cls.error) return fail(res, cls.error);
+  if (!(await getSections()).includes(b.section)) return fail(res, 'Choose one of the sections set in Session & settings.');
   const digits = lastTwoDigits(b.aadhaarLast2, b.enrollmentNo);
   if (!digits) return fail(res, 'The enrollment number needs at least 2 digits (or enter the last 2 digits of Aadhaar).');
   const local = studentLocal(b.name, cls.course.code, digits);
@@ -166,6 +187,7 @@ router.put('/students/:id', guard(async (req, res) => {
   if (!s) return fail(res, 'Student not found.', 404);
   const cls = await resolveClass(b);
   if (cls.error) return fail(res, cls.error);
+  if (!(await getSections()).includes(b.section)) return fail(res, 'Choose one of the sections set in Session & settings.');
   await prisma.$transaction([
     prisma.user.update({ where: { id: s.userId }, data: { name: b.name, email: b.email, ...b.details } }),
     prisma.student.update({ where: { id }, data: { ...studentCols(b, cls), ...(b.status ? { status: b.status } : {}) } }),
@@ -175,9 +197,13 @@ router.put('/students/:id', guard(async (req, res) => {
 
 // ---------- faculty ----------
 router.get('/faculty', guard(async (_req, res) => {
-  const list = await prisma.teacher.findMany({ include: { user: true, _count: { select: { assignments: true } } }, orderBy: { employeeCode: 'asc' } });
+  const list = await prisma.teacher.findMany({ include: { user: true, course: true, department: true, _count: { select: { assignments: true } } }, orderBy: { employeeCode: 'asc' } });
   res.json({
-    rows: list.map((t) => ({ id: t.id, employeeCode: t.employeeCode, name: t.user.name, email: t.user.email, contact: t.user.phone ?? '', assignments: t._count.assignments, status: statusOf(t.user) })),
+    rows: list.map((t) => ({
+      id: t.id, employeeCode: t.employeeCode, name: t.user.name, email: t.user.email, contact: t.user.phone ?? '',
+      home: t.course ? `${t.course.code}${t.department ? ` ${t.department.code}` : ''}` : '', hod: t.isHod ? 'HOD' : '',
+      assignments: t._count.assignments, status: statusOf(t.user),
+    })),
   });
 }));
 
@@ -186,9 +212,11 @@ router.post('/faculty', guard(async (req, res) => {
   if (!b) return;
   const local = facultyLocal(b.name);
   if (!local) return fail(res, 'Enter a name that contains letters.');
+  const h = await homeOf(b, res);
+  if (!h) return;
   const { email, temp, passwordHash } = await newCredentials(local);
   const user = await prisma.user.create({
-    data: { email, name: b.name, role: 'TEACHER', passwordHash, mustChangePassword: true, ...b.details, teacher: { create: { employeeCode: b.employeeCode } } },
+    data: { email, name: b.name, role: 'TEACHER', passwordHash, mustChangePassword: true, ...b.details, teacher: { create: { employeeCode: b.employeeCode, ...h } } },
     include: { teacher: true },
   });
   res.status(201).json({ id: user.teacher.id, email, tempPassword: temp });
@@ -198,7 +226,7 @@ router.get('/faculty/:id', guard(async (req, res) => {
   const id = idOf(req);
   const t = id && (await prisma.teacher.findUnique({ where: { id }, include: { user: true } }));
   if (!t) return fail(res, 'Faculty member not found.', 404);
-  res.json({ item: { id: t.id, userId: t.userId, name: t.user.name, email: t.user.email, active: t.user.active, employeeCode: t.employeeCode, ...detailsOut(t.user) } });
+  res.json({ item: { id: t.id, userId: t.userId, name: t.user.name, email: t.user.email, active: t.user.active, employeeCode: t.employeeCode, courseId: t.courseId ?? '', departmentId: t.departmentId ?? '', isHod: t.isHod, ...detailsOut(t.user) } });
 }));
 
 router.put('/faculty/:id', guard(async (req, res) => {
@@ -207,9 +235,15 @@ router.put('/faculty/:id', guard(async (req, res) => {
   if (!b) return;
   const t = id && (await prisma.teacher.findUnique({ where: { id } }));
   if (!t) return fail(res, 'Faculty member not found.', 404);
+  // Home and HOD change only when the form sends them.
+  let h = {};
+  if (b.courseId !== undefined || b.isHod !== undefined) {
+    h = await homeOf(b, res, id);
+    if (!h) return;
+  }
   await prisma.$transaction([
     prisma.user.update({ where: { id: t.userId }, data: { name: b.name, email: b.email, ...b.details } }),
-    prisma.teacher.update({ where: { id }, data: { employeeCode: b.employeeCode } }),
+    prisma.teacher.update({ where: { id }, data: { employeeCode: b.employeeCode, ...h } }),
   ]);
   res.json({ saved: true });
 }));

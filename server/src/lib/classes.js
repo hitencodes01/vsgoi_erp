@@ -1,6 +1,5 @@
 import { prisma } from './prisma.js';
 
-export const SECTIONS = ['A', 'B', 'C'];
 export const yearOf = (semester) => Math.ceil(semester / 2);
 
 // A "class" = course + optional department + semester (+ section for a student group).
@@ -10,12 +9,8 @@ export const classLabel = ({ course, department, semester, section }) =>
 
 export const maxSemester = (course, department) => department?.semesters ?? course.semesters;
 
-// In the first year every department studies the same subjects, so a subject there may be "common" (no department).
-// From the second year each department has its own subjects.
-export const COMMON_SEMESTERS = 2;
-
 // The one rule that separates courses: if a course has departments, a department is required; otherwise none is allowed.
-// Subjects pass { common: true }: they may leave the department empty during the first year.
+// Subjects pass { common: true }: they may leave the department empty during the course's common opening semesters (Course.commonSemesters).
 export async function resolveClass({ courseId, departmentId, semester }, { common = false } = {}) {
   const course = courseId ? await prisma.course.findUnique({ where: { id: courseId }, include: { departments: true } }) : null;
   if (!course) return { error: 'Choose a valid course.' };
@@ -23,7 +18,9 @@ export async function resolveClass({ courseId, departmentId, semester }, { commo
   if (course.departments.length) {
     department = course.departments.find((d) => d.id === departmentId) ?? null;
     if (!department && !(common && !departmentId)) return { error: `Choose a department for ${course.code}.` };
-    if (!department && semester > COMMON_SEMESTERS) return { error: `Only the first ${COMMON_SEMESTERS} semesters can be common to all departments. Choose a department for Semester ${semester}.` };
+    if (!department && semester > course.commonSemesters) {
+      return { error: course.commonSemesters ? `Only the first ${course.commonSemesters} semesters can be common to all departments. Choose a department for Semester ${semester}.` : `Choose a department for ${course.code}.` };
+    }
   } else if (departmentId) {
     return { error: `${course.code} has no departments.` };
   }

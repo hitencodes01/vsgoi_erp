@@ -5,7 +5,8 @@ import ExcelJS from 'exceljs';
 import { prisma } from '../lib/prisma.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { DOMAIN, lastTwoDigits, studentLocal, uniqueEmail } from '../lib/emails.js';
-import { SECTIONS, classLabel } from '../lib/classes.js';
+import { classLabel } from '../lib/classes.js';
+import { getSections } from '../lib/settings.js';
 import { DEFAULT_STUDENT_PASSWORD } from '../lib/password.js';
 import { fail, guard } from '../lib/http.js';
 
@@ -75,6 +76,7 @@ async function readSheet(buffer) {
 }
 
 async function validate(rows) {
+  const sections = await getSections();
   const courses = await prisma.course.findMany({ include: { departments: true }, orderBy: { code: 'asc' } });
   const byCourse = new Map();
   for (const c of courses) {
@@ -117,7 +119,7 @@ async function validate(rows) {
     }
 
     const section = raw.section.toUpperCase();
-    if (!SECTIONS.includes(section)) errors.push('Section must be A, B or C.');
+    if (!sections.includes(section)) errors.push(`Section must be one of ${sections.join(', ')}.`);
     if (raw.name.length < 2 || raw.name.length > 100) errors.push('Name is required (2 to 100 characters).');
 
     const key = raw.enrollmentNo.toLowerCase();

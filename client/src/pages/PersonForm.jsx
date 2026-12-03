@@ -13,7 +13,7 @@ const CFG = {
   admins: { label: 'Admin', list: '/admins' },
 };
 const EMPTY = {
-  name: '', email: '', aadhaarLast2: '', enrollmentNo: '', employeeCode: '', courseId: '', departmentId: '', semester: '', section: '', status: 'ACTIVE',
+  name: '', email: '', aadhaarLast2: '', enrollmentNo: '', employeeCode: '', isHod: false, courseId: '', departmentId: '', semester: '', section: '', status: 'ACTIVE',
   phone: '', alternateContact: '', personalEmail: '', dateOfBirth: '', city: '', address: '', fatherName: '', motherName: '', lastSchool: '', userId: null,
 };
 const RULE = {
@@ -62,7 +62,7 @@ export default function PersonForm({ kind }) {
   function payload() {
     const body = { name: form.name, phone: form.phone, dateOfBirth: form.dateOfBirth, city: form.city, address: form.address };
     if (editing) body.email = form.email;
-    if (kind === 'faculty') body.employeeCode = form.employeeCode;
+    if (kind === 'faculty') Object.assign(body, { employeeCode: form.employeeCode, courseId: Number(form.courseId) || null, departmentId: Number(form.departmentId) || null, isHod: Boolean(form.isHod) });
     if (kind === 'students') {
       Object.assign(body, {
         enrollmentNo: form.enrollmentNo, ...classBody(form), section: form.section, alternateContact: form.alternateContact, personalEmail: form.personalEmail,
@@ -140,6 +140,33 @@ export default function PersonForm({ kind }) {
                     </div>
                   )}
                   {kind === 'faculty' && <div className="field"><label htmlFor="code">Employee code</label><input id="code" value={form.employeeCode} onChange={set('employeeCode')} /></div>}
+                  {kind === 'faculty' && (
+                    <>
+                      <div className="field">
+                        <label htmlFor="hc">Course (home)</label>
+                        <select id="hc" value={form.courseId} onChange={(e) => setForm({ ...form, courseId: e.target.value, departmentId: '', isHod: false })}>
+                          <option value="">Not set</option>
+                          {m?.courses.map((c) => <option key={c.id} value={c.id}>{c.code}</option>)}
+                        </select>
+                        <div className="hint">Heads of department can only assign subjects to faculty of their own department or course.</div>
+                      </div>
+                      {m?.courses.find((c) => c.id === Number(form.courseId))?.departments.length > 0 && (
+                        <div className="field">
+                          <label htmlFor="hd">Department (home)</label>
+                          <select id="hd" value={form.departmentId} onChange={(e) => setForm({ ...form, departmentId: e.target.value })}>
+                            <option value="">Whole course (first year / all departments)</option>
+                            {m.courses.find((c) => c.id === Number(form.courseId)).departments.map((d) => <option key={d.id} value={d.id}>{d.code} · {d.name}</option>)}
+                          </select>
+                        </div>
+                      )}
+                      {form.courseId && (
+                        <div className="field">
+                          <label className="check"><input type="checkbox" checked={Boolean(form.isHod)} onChange={(e) => setForm({ ...form, isHod: e.target.checked })} />Head of department (HOD)</label>
+                          <div className="hint">Heads this department, or the whole course when no department is chosen (BBA, BCA, MBA).</div>
+                        </div>
+                      )}
+                    </>
+                  )}
                   {kind === 'students' && (
                     <>
                       <div className="field"><label htmlFor="enr">Enrollment No</label><input id="enr" value={form.enrollmentNo} onChange={set('enrollmentNo')} /></div>

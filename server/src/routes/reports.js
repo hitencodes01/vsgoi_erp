@@ -7,10 +7,12 @@ import { iso } from '../lib/dates.js';
 import { currentSession, getSettings } from '../lib/settings.js';
 import { assignmentInclude, assignmentLabel, scopeOf } from '../lib/scope.js';
 import { coordinatedClasses } from '../lib/coordinator.js';
+import { hodScopes, inScope, studentsOf } from '../lib/hod.js';
 import { emptyCounts, groupToMap, rate, sumCounts } from '../lib/stats.js';
 
 // Student reports: attendance and marks, for a whole class at a glance or for one student in detail.
 //   admin        any class and any student
+//   HOD          every class and student of their department (or course)
 //   faculty      the students of each subject they teach (only that subject's numbers), and every subject for classes they coordinate
 //   student      their own report
 const router = Router();
@@ -28,23 +30,29 @@ const classAssignments = (session, c) => prisma.assignment.findMany({
 });
 
 // What the signed-in user may open: "a:<assignment>" = one subject and section, "c:<course>:<dept>:<semester>:<section>" = a whole class.
+// Every class that has students, for the admin (where = {}) or a head of department (where = their scope).
+async function classOptions(where) {
+  const [groups, courses, departments] = await Promise.all([
+    prisma.student.groupBy({ by: ['courseId', 'departmentId', 'semester', 'section'], where: { status: 'ACTIVE', ...where }, _count: { _all: true } }),
+    prisma.course.findMany(),
+    prisma.department.findMany(),
+  ]);
+  const c = new Map(courses.map((x) => [x.id, x]));
+  const d = new Map(departments.map((x) => [x.id, x]));
+  return groups
+    .map((g) => ({ key: `c:${g.courseId}:${g.departmentId ?? 0}:${g.semester}:${g.section}`, label: classLabel({ course: c.get(g.courseId), department: d.get(g.departmentId), semester: g.semester, section: g.section }) }))
+    .sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
+}
+
 async function optionsFor(user) {
-  if (user.role === 'ADMIN') {
-    const [groups, courses, departments] = await Promise.all([
-      prisma.student.groupBy({ by: ['courseId', 'departmentId', 'semester', 'section'], where: { status: 'ACTIVE' }, _count: { _all: true } }),
-      prisma.course.findMany(),
-      prisma.department.findMany(),
-    ]);
-    const c = new Map(courses.map((x) => [x.id, x]));
-    const d = new Map(departments.map((x) => [x.id, x]));
-    return groups
-      .map((g) => ({ key: `c:${g.courseId}:${g.departmentId ?? 0}:${g.semester}:${g.section}`, label: classLabel({ course: c.get(g.courseId), department: d.get(g.departmentId), semester: g.semester, section: g.section }) }))
-      .sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
-  }
+  if (user.role === 'ADMIN') return classOptions({});
   if (user.role !== 'TEACHER') return [];
-  const [{ assignments }, coordinated] = await Promise.all([scopeOf(user), coordinatedClasses(user.id)]);
+  const [{ assignments }, coordinated, scopes] = await Promise.all([scopeOf(user), coordinatedClasses(user.id), hodScopes(user.id)]);
+  const mine = scopes.length ? (await classOptions(studentsOf(scopes))).map((o) => ({ ...o, label: `${o.label} · all subjects (HOD)` })) : [];
+  const seen = new Set(mine.map((o) => o.key));
   return [
-    ...coordinated.map((c) => ({ key: `c:${c.courseId}:${c.departmentId ?? 0}:${c.semester}:${c.section}`, label: `${classLabel({ course: c.course, department: c.department, semester: c.semester, section: c.section })} · all subjects (coordinator)` })),
+    ...mine,
+    ...coordinated.filter((c) => !seen.has(`c:${c.courseId}:${c.departmentId ?? 0}:${c.semester}:${c.section}`)).map((c) => ({ key: `c:${c.courseId}:${c.departmentId ?? 0}:${c.semester}:${c.section}`, label: `${classLabel({ course: c.course, department: c.department, semester: c.semester, section: c.section })} · all subjects (coordinator)` })),
     ...assignments.map((a) => ({ key: `a:${a.id}`, label: assignmentLabel(a) })),
   ];
 }
@@ -125,7 +133,8 @@ router.get('/student/:id', guard(async (req, res) => {
   const all = await classAssignments(session, cls);
   let visible = all;
   if (req.user.role === 'TEACHER') {
-    const coordinates = (await coordinatedClasses(req.user.id)).some((c) => c.courseId === cls.courseId && c.departmentId === cls.departmentId && c.semester === cls.semester && c.section === cls.section);
+    const heads = inScope(await hodScopes(req.user.id), cls);
+    const coordinates = heads || (await coordinatedClasses(req.user.id)).some((c) => c.courseId === cls.courseId && c.departmentId === cls.departmentId && c.semester === cls.semester && c.section === cls.section);
     if (!coordinates) {
       const teacher = await prisma.teacher.findUnique({ where: { userId: req.user.id }, select: { id: true } });
       visible = all.filter((a) => a.teacherId === teacher?.id);

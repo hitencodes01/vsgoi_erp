@@ -73,6 +73,10 @@ model Course {
   students    Student[]
   notices     Notice[]
   coordinators Coordinator[]
+  teachers    Teacher[]
+  periods     TimetablePeriod[]
+  // How many opening semesters are common to all departments (their subjects have no department). 0 = none.
+  commonSemesters Int      @default(2)
 }
 
 // Optional branch inside a course: CSE, ME, EE... or ITI trades. Courses without branches have none.
@@ -86,6 +90,7 @@ model Department {
   students  Student[]
   subjects  Subject[]
   coordinators Coordinator[]
+  teachers  Teacher[]
 
   @@unique([courseId, code])
 }
@@ -131,6 +136,12 @@ model Teacher {
   employeeCode String       @unique
   assignments  Assignment[]
   coordinators Coordinator[]
+  // Home course / department. A faculty member marked HOD heads exactly this scope: the department, or the whole course when no department is set.
+  courseId     Int?
+  course       Course?      @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  departmentId Int?
+  department   Department?  @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  isHod        Boolean      @default(false)
 }
 
 // A faculty member who looks after one section of a class (course + optional department + semester) for a session.
@@ -238,9 +249,27 @@ model TimetableSlot {
   startTime    String
   endTime      String
   room         String?    @db.VarChar(50)
+  // The period of the course's timetable structure this slot fills; empty for entries made outside the structure.
+  periodId     Int?
+  period       TimetablePeriod? @relation(fields: [periodId], references: [id], onDelete: Cascade)
   lectures     Lecture[]
 
   @@index([assignmentId])
+}
+
+// The shape of a school day for a course: its periods and breaks, in order. Admin defines it once; the timetable only fills it in.
+model TimetablePeriod {
+  id        Int     @id @default(autoincrement())
+  courseId  Int
+  course    Course  @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  position  Int
+  label     String  @db.VarChar(40)
+  startTime String
+  endTime   String
+  isBreak   Boolean @default(false)
+  slots     TimetableSlot[]
+
+  @@index([courseId, position])
 }
 
 // A holiday or break: one day or any range, such as a two-week vacation. Both dates are included.

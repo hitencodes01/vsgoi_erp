@@ -47,7 +47,8 @@ export default function Assignments() {
   const [cls, setCls] = useState({ courseId: '', departmentId: '', semester: '' });
   const [cells, setCells] = useState({});
   const s = useSaver();
-  const ready = meta.data && classReady(meta.data, cls, { common: true });
+  const canCommon = !meta.data?.hod || meta.data.hod.scopes.some((x) => x.departmentId === null);
+  const ready = meta.data && classReady(meta.data, cls, { common: canCommon });
   // Coordinators belong to one department's class, so they are not shown for the common first-year view.
   const showCoordinators = ready && (cls.departmentId || !meta.data.courses.find((c) => c.id === Number(cls.courseId))?.departments.length);
   const qs = new URLSearchParams({ courseId: cls.courseId, semester: cls.semester, ...(cls.departmentId ? { departmentId: cls.departmentId } : {}) }).toString();
@@ -73,7 +74,7 @@ export default function Assignments() {
       <h1>Faculty assignment</h1>
       <Card title="Choose the class" note={meta.data?.session ? `Session ${meta.data.session.name}` : 'Create an academic session first'}>
         <Status loading={meta.loading} error={meta.error}>
-          {meta.data && <div className="form-grid"><ClassPicker meta={meta.data} value={cls} onChange={setCls} common /></div>}
+          {meta.data && <div className="form-grid"><ClassPicker meta={meta.data} value={cls} onChange={setCls} common={canCommon} /></div>}
         </Status>
       </Card>
       {showCoordinators && <Coordinators cls={cls} qs={qs} teachers={teachers} />}

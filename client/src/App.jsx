@@ -25,6 +25,8 @@ import Timetable from './pages/Timetable.jsx';
 import Holidays from './pages/Holidays.jsx';
 import Reports from './pages/Reports.jsx';
 import StudentReport from './pages/StudentReport.jsx';
+import { DepartmentFaculty, DepartmentStudents } from './pages/Department.jsx';
+import { MyTimetable, TimetableStructure } from './pages/Timetable.jsx';
 
 function Protected({ children }) {
   const { user, loading } = useAuth();
@@ -59,6 +61,10 @@ export default function App() {
         <Route path="fees" element={<FeesRoute />} />
         <Route path="results" element={<Only roles={['STUDENT']}><Results /></Only>} />
         <Route path="timetable" element={<Timetable />} />
+        <Route path="my-timetable" element={<MyTimetable />} />
+        <Route path="timetable/structure" element={admin(<TimetableStructure />)} />
+        <Route path="department/students" element={<Only roles={['TEACHER']}><DepartmentStudents /></Only>} />
+        <Route path="department/faculty" element={<Only roles={['TEACHER']}><DepartmentFaculty /></Only>} />
         <Route path="my-report" element={<Only roles={['STUDENT']}><StudentReport /></Only>} />
         <Route path="reports" element={<Only roles={STAFF}><Reports /></Only>} />
         <Route path="reports/student/:id" element={<Only roles={STAFF}><StudentReport /></Only>} />
@@ -96,7 +102,7 @@ export default function App() {
         <Route path="notices/:id/edit" element={admin(<NoticeForm />)} />
         <Route path="fees/new" element={admin(<FeeDemandForm />)} />
         <Route path="fees/:id" element={admin(<FeeDetail />)} />
-        <Route path="assignments" element={admin(<Assignments />)} />
+        <Route path="assignments" element={<Only roles={['ADMIN', 'TEACHER']}><Assignments /></Only>} />
         <Route path="promote" element={admin(<Promote />)} />
         <Route path="session" element={admin(<SessionSettings />)} />
         <Route path="import" element={admin(<ImportStudents />)} />
