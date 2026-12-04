@@ -16,7 +16,7 @@ function UpcomingHolidays({ admin }) {
     <Card title="Upcoming holidays" note={admin ? undefined : 'Lectures are suspended automatically on these days'}>
       <ul className="plain">
         {data.rows.slice(0, 6).map((h) => (
-          <li key={h.id}><strong>{h.title}</strong> <span className="muted">{fmtDate(h.startDate)}{h.days > 1 ? ` – ${fmtDate(h.endDate)} (${h.days} days)` : ''}</span></li>
+          <li key={h.id}><strong>{h.title}</strong> <span className="muted">{fmtDate(h.startDate)}{h.days > 1 ? ` – ${fmtDate(h.endDate)} (${h.days} days)` : ''}{admin ? ` · ${h.course}` : ''}</span></li>
         ))}
       </ul>
       {admin && <Link to="/holidays">Manage holidays</Link>}

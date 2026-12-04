@@ -102,10 +102,10 @@ function examInput(req, res) {
 router.post('/', staff, guard(async (req, res) => {
   const b = examInput(req, res);
   if (!b) return;
-  const a = await prisma.assignment.findUnique({ where: { id: b.assignmentId }, include: { teacher: true } });
+  const a = await prisma.assignment.findUnique({ where: { id: b.assignmentId }, include: { teacher: true, subject: true } });
   if (!a) return fail(res, 'Choose a valid subject.');
   if (req.user.role === 'TEACHER' && a.teacher.userId !== req.user.id) return fail(res, 'You can only create exams for your own subjects.', 403);
-  const holiday = b.date && (await holidayOn(b.date));
+  const holiday = b.date && (await holidayOn(b.date, a.subject.courseId));
   if (holiday) return fail(res, `That date is a holiday (${holiday.title}). Choose another date.`, 409);
   const e = await prisma.exam.create({ data: { assignmentId: b.assignmentId, name: b.name, maxMarks: b.maxMarks, date: b.date } });
   if (b.date) await refreshLectures({ force: true }); // lectures of this class on the exam day are suspended automatically
@@ -134,7 +134,8 @@ router.put('/:id', staff, guard(async (req, res) => {
   if (b.assignmentId !== exam.assignmentId) return fail(res, 'The subject of an exam cannot change.');
   const top = await prisma.mark.aggregate({ where: { examId: exam.id }, _max: { score: true } });
   if ((top._max.score ?? 0) > b.maxMarks) return fail(res, `A student already has ${top._max.score}, so maximum marks cannot be lower.`, 409);
-  const holiday = b.date && (await holidayOn(b.date));
+  const owner = await prisma.assignment.findUnique({ where: { id: exam.assignmentId }, select: { subject: { select: { courseId: true } } } });
+  const holiday = b.date && (await holidayOn(b.date, owner.subject.courseId));
   if (holiday) return fail(res, `That date is a holiday (${holiday.title}). Choose another date.`, 409);
   await prisma.exam.update({ where: { id: exam.id }, data: { name: b.name, maxMarks: b.maxMarks, date: b.date } });
   if ((b.date?.getTime() ?? 0) !== (exam.date?.getTime() ?? 0)) await refreshLectures({ force: true });

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useFetch } from '../useFetch.js';
 import { Card, Status, pct } from '../components/ui.jsx';
+import Check from '../components/Check.jsx';
 
 // Head of department: every active student of the department with this session's attendance.
 export function DepartmentStudents() {
@@ -23,7 +24,7 @@ export function DepartmentStudents() {
                 <label>Search<input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name or enrollment no" /></label>
                 <label>Semester<select value={sem} onChange={(e) => setSem(e.target.value)}><option value="">All</option>{uniq('semester').map((x) => <option key={x} value={x}>{x}</option>)}</select></label>
                 <label>Section<select value={sec} onChange={(e) => setSec(e.target.value)}><option value="">All</option>{uniq('section').map((x) => <option key={x} value={x}>{x}</option>)}</select></label>
-                <label className="check" style={{ alignSelf: 'flex-end', height: 40 }}><input type="checkbox" checked={onlyLow} onChange={(e) => setOnlyLow(e.target.checked)} />Only below {data.threshold}%</label>
+                <Check checked={onlyLow} onChange={(e) => setOnlyLow(e.target.checked)}>Only below {data.threshold}%</Check>
               </div>
             </Card>
             <Card title={`${rows.length} students`}>

@@ -73,14 +73,18 @@ export default function SessionSettings() {
           <div className="field"><label htmlFor="thr">Minimum attendance (%)</label><input id="thr" type="number" min="1" max="100" value={form.attendanceThreshold} onChange={(e) => setForm({ ...form, attendanceThreshold: e.target.value })} /><div className="hint">Students below this are flagged on dashboards.</div></div>
           <div className="field"><label htmlFor="pass">Pass marks (%)</label><input id="pass" type="number" min="1" max="100" value={form.passPercent} onChange={(e) => setForm({ ...form, passPercent: e.target.value })} /><div className="hint">Used for pass or fail in results.</div></div>
           <div className="field"><label htmlFor="sec">Sections</label><input id="sec" value={sections} onChange={(e) => setSections(e.target.value)} /><div className="hint">Letters separated by commas, like A, B, C or A, B, C, D. A section with students cannot be removed.</div></div>
-          <div className="field">
-            <label>Working days</label>
-            <div className="days">
+          <div className="field" role="group" aria-labelledby="wd">
+            <label id="wd">Working days</label>
+            <div className="chips">
               {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((n, i) => (
-                <label key={n} className="check"><input type="checkbox" checked={days.includes(i + 1)} onChange={(e) => setDays(e.target.checked ? [...days, i + 1].sort() : days.filter((d) => d !== i + 1))} />{n}</label>
+                <button key={n} type="button" className="chip" aria-pressed={days.includes(i + 1)} onClick={() => setDays(days.includes(i + 1) ? days.filter((d) => d !== i + 1) : [...days, i + 1].sort())}>{n}</button>
               ))}
             </div>
-            <div className="hint">Timetable lectures are created only on these days. Changing this updates upcoming lectures automatically.</div>
+            <div className="presets">
+              <button type="button" className="link" onClick={() => setDays([1, 2, 3, 4, 5])}>Mon to Fri</button>
+              <button type="button" className="link" onClick={() => setDays([1, 2, 3, 4, 5, 6])}>Mon to Sat</button>
+            </div>
+            <div className="hint">Highlighted days are working days. Timetable lectures are created only on these days, and changing this updates upcoming lectures automatically.</div>
           </div>
           <Feedback error={b.error} ok={b.ok} />
           <button className="btn" disabled={b.busy}>Save rules</button>

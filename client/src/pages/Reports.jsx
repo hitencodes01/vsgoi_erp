@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useFetch } from '../useFetch.js';
 import { Card, Kpi, Status, pct, toneFor } from '../components/ui.jsx';
+import Check from '../components/Check.jsx';
 
 // Quotes every value so names and commas never break the file.
 function downloadCsv(label, rows) {
@@ -50,7 +51,7 @@ export default function Reports() {
                   <option value="low">Lowest attendance first</option><option value="name">Name</option><option value="enrollment">Enrollment no</option>
                 </select>
               </label>
-              <label className="check" style={{ alignSelf: 'flex-end', height: 40 }}><input type="checkbox" checked={onlyLow} onChange={(e) => setOnlyLow(e.target.checked)} />Only below minimum</label>
+              <Check checked={onlyLow} onChange={(e) => setOnlyLow(e.target.checked)}>Only below minimum</Check>
               {d && <button type="button" className="btn ghost grow" onClick={() => downloadCsv(d.label, rows)}>Download CSV</button>}
             </div>
           )}

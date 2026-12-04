@@ -22,7 +22,7 @@ router.get('/', guard(async (req, res) => {
   if (Number.isInteger(wanted) && wanted > 0) ids = ids.filter((i) => i === wanted);
   res.json({
     today: iso(t),
-    options: assignments.map((a) => ({ id: a.id, label: assignmentLabel(a) })),
+    options: assignments.map((a) => ({ id: a.id, label: assignmentLabel(a), courseId: a.subject.courseId })),
     lectures: await listLectures({ assignmentIds: ids, from, to }),
   });
 }));
@@ -31,7 +31,7 @@ const manage = requireRole('ADMIN', 'TEACHER');
 
 router.get('/options', manage, guard(async (req, res) => {
   const { assignments } = await scopeOf(req.user);
-  res.json({ options: assignments.map((a) => ({ id: a.id, label: assignmentLabel(a) })) });
+  res.json({ options: assignments.map((a) => ({ id: a.id, label: assignmentLabel(a), courseId: a.subject.courseId })) });
 }));
 
 // ---------- scheduling (admin: any subject, faculty: own subjects) ----------

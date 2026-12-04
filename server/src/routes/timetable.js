@@ -163,10 +163,10 @@ router.delete('/:id', manager, guard(async (req, res) => {
   res.json({ deleted: true });
 }));
 
-// ---------- the structure of the day, per course (admin defines it, managers read it) ----------
-router.get('/structure', manager, guard(async (req, res) => {
+// ---------- the structure of the day, per course (admin defines it, everyone can read it) ----------
+router.get('/structure', guard(async (req, res) => {
   const courseId = Number(req.query.courseId);
-  if (!courseId || (req.hod && !req.hod.some((h) => h.courseId === courseId))) return fail(res, 'Choose a course.');
+  if (!courseId) return fail(res, 'Choose a course.');
   res.json({ periods: (await prisma.timetablePeriod.findMany({ where: { courseId }, orderBy: { position: 'asc' } })).map(periodRow) });
 }));
 

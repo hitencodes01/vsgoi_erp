@@ -34,7 +34,8 @@ async function calendar(from, to, withWeekdays = true) {
     examDays.get(key).push({ name: e.name, cls: classOf(e.assignment) });
   }
   return (date, cls) => {
-    const holiday = holidays.find((h) => h.startDate <= date && date <= h.endDate);
+    // A holiday with no course applies to everyone; otherwise only to that course.
+    const holiday = holidays.find((h) => (h.courseId === null || h.courseId === cls.courseId) && h.startDate <= date && date <= h.endDate);
     if (holiday) return `Holiday: ${holiday.title}`;
     const exam = (examDays.get(iso(date)) ?? []).find((x) => sameClass(x.cls, cls));
     if (exam) return `Exam: ${exam.name}`;
@@ -48,7 +49,7 @@ export async function blockedReason(date, cls, { withWeekdays = false } = {}) {
   return (await calendar(date, date, withWeekdays))(date, cls);
 }
 
-export const holidayOn = (date) => prisma.holiday.findFirst({ where: { startDate: { lte: date }, endDate: { gte: date } } });
+export const holidayOn = (date, courseId) => prisma.holiday.findFirst({ where: { startDate: { lte: date }, endDate: { gte: date }, OR: [{ courseId: null }, { courseId }] } });
 
 // Generates the missing lectures and re-checks the automatic suspensions for [from, to].
 export async function syncLectures(from = today(), to = addDays(today(), HORIZON_DAYS)) {

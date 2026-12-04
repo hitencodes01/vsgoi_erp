@@ -1,3 +1,4 @@
+import Check from '../components/Check.jsx';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../api.js';
@@ -161,7 +162,7 @@ export default function PersonForm({ kind }) {
                       )}
                       {form.courseId && (
                         <div className="field">
-                          <label className="check"><input type="checkbox" checked={Boolean(form.isHod)} onChange={(e) => setForm({ ...form, isHod: e.target.checked })} />Head of department (HOD)</label>
+                          <Check checked={Boolean(form.isHod)} onChange={(e) => setForm({ ...form, isHod: e.target.checked })}>Head of department (HOD)</Check>
                           <div className="hint">Heads this department, or the whole course when no department is chosen (BBA, BCA, MBA).</div>
                         </div>
                       )}
