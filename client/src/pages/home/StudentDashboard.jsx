@@ -18,15 +18,15 @@ export default function StudentDashboard() {
             <Kpi label="Attendance" value={pct(d.kpis.overallRate)} tone={toneFor(d.kpis.overallRate, d.threshold)} />
             <Kpi label="Present" value={d.kpis.present} />
             <Kpi label="Late" value={d.kpis.late} />
-            <Kpi label="Absent" value={d.kpis.absent} tone={d.kpis.absent ? 'warn' : undefined} />
+            <Kpi label="Absent" value={d.kpis.absent} tone={d.kpis.absent ? 'Warn' : undefined} />
             <Kpi label="Subjects" value={d.kpis.subjects} />
-            <Kpi label="Fees due" value={fmtMoney(d.kpis.feesDue)} tone={d.kpis.feesDue ? 'warn' : 'good'} />
+            <Kpi label="Fees Due" value={fmtMoney(d.kpis.feesDue)} tone={d.kpis.feesDue ? 'Warn' : 'Good'} />
           </div>
           <div className="grid2">
-            <Card title="Attendance by subject" note={`Red line = ${d.threshold}%`}><RateBars data={d.subjects} xKey="code" threshold={d.threshold} /></Card>
-            <Card title="Weekly attendance" note="Last 8 weeks"><TrendChart data={d.weekly} xKey="week" /></Card>
+            <Card title="Attendance by Subject" note={`Red Line = ${d.threshold}%`}><RateBars data={d.subjects} xKey="code" threshold={d.threshold} /></Card>
+            <Card title="Weekly Attendance" note="Last 8 Weeks"><TrendChart data={d.weekly} xKey="week" /></Card>
           </div>
-          <Card title="Subject summary">
+          <Card title="Subject Summary">
             <div className="table-wrap">
               <table className="tbl">
                 <thead><tr><th>Subject</th><th>Faculty</th><th>Attended</th><th>Attendance</th></tr></thead>
@@ -52,7 +52,7 @@ export default function StudentDashboard() {
               </div>
               <p><Link to="/records">See all records</Link></p>
             </Card>
-            <Card title="Upcoming lectures" note="Next 7 days"><LectureList lectures={d.upcoming} today={d.today} /></Card>
+            <Card title="Upcoming Lectures" note="Next 7 days"><LectureList lectures={d.upcoming} today={d.today} /></Card>
           </div>
           <Card title="Notices"><Notices notices={d.notices} /></Card>
         </>
